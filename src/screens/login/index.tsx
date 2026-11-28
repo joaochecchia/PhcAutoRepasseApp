@@ -205,7 +205,7 @@ export function Login() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
-          <BrandLogo height={56} />
+          <BrandLogo size={72} />
         </View>
 
         {!challenge ? (

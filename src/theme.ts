@@ -47,9 +47,6 @@ export const palette = {
 
 export type Colors = { [K in keyof typeof palette.light]: string };
 
-/** Fundo da abertura e da splash nativa: o carvão da marca, igual nos dois temas. */
-export const brandCharcoal = '#121315';
-
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;

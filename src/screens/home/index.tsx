@@ -11,7 +11,6 @@ import { useChatUnread } from '@/api/chat-socket';
 import { apiOrigin, mediaUrl } from '@/api/client';
 import type { SearchAd } from '@/api/contracts';
 import { AppText } from '@/components/app-text';
-import { BrandLogo } from '@/components/brand-logo';
 import { Chip } from '@/components/chip';
 import { HeroCarousel } from '@/components/hero-carousel';
 import { PressableScale } from '@/components/pressable-scale';
@@ -84,9 +83,6 @@ export function Home() {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <Animated.View style={[styles.root, enter]}>
         <View style={[styles.header, { paddingTop: insets.top + space.sm, backgroundColor: colors.bg }]}>
-          <View style={styles.brand}>
-            <BrandLogo height={30} />
-          </View>
           <View style={styles.searchRow}>
             <PressableScale
               scaleTo={0.985}
@@ -316,7 +312,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
   header: { paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.md },
-  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   search: {
     flex: 1,

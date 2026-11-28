@@ -159,7 +159,7 @@ export function MenuScreen() {
       ) : (
         <>
           <View style={[styles.account, { backgroundColor: colors.subtle }]}>
-            <BrandLogo height={30} />
+            <BrandLogo size={44} />
             <View style={styles.flex}>
               <AppText variant="heading">Entre na sua conta</AppText>
               <AppText variant="caption" color="muted">

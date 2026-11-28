@@ -4,23 +4,25 @@ import { useTheme } from '@/hooks/use-theme';
 
 const dark = require('@/assets/images/logo-dark.png');
 const light = require('@/assets/images/logo-light.png');
-/** Proporção da marca recortada (largura / altura), a mesma das duas versões. */
-export const BRAND_RATIO = 1123 / 588;
+
+/** Raio dos cantos da marca, proporcional ao lado (o mesmo recorte de logo-light.png e logo-dark.png). */
+export const BRAND_CORNER = 0.225;
 
 /**
- * Marca PHC Auto: branco→vermelho no tema escuro e preto→vermelho no claro, como as duas artes da marca. Recebe só
- * a altura; a largura segue a proporção. `variant` força uma versão (ex.: a abertura, sempre em fundo escuro).
+ * Marca PHC Auto (ícone de 27/11/2026): branca no tema claro e preta no escuro, como as duas artes de
+ * assets/images/brand. É quadrada; recebe só o lado. `variant` força uma versão.
  */
-export function BrandLogo({ height, variant }: { height: number; variant?: 'dark' | 'light' }) {
+export function BrandLogo({ size, variant }: { size: number; variant?: 'dark' | 'light' }) {
   const { scheme } = useTheme();
-  const version = variant ?? (scheme === 'dark' ? 'dark' : 'light');
+  const version = variant ?? scheme;
   return (
     <Image
       source={version === 'dark' ? dark : light}
-      style={{ height, width: Math.round(height * BRAND_RATIO) }}
+      style={{ width: size, height: size }}
       contentFit="contain"
       accessibilityRole="image"
       accessibilityLabel="PHC Auto"
+      accessibilityIgnoresInvertColors
     />
   );
 }

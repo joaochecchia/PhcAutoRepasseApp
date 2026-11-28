@@ -55,7 +55,7 @@ Detalhes na skill `phc-app-design`. O essencial pedido pelo usuário:
 - **Busca em destaque no topo** da tela inicial, com atalho para mensagens ao lado.
 - **Banner com foto** logo abaixo. Hoje usa `assets/images/hero.jpg`; no futuro o espaço será vendido a anunciantes, então já nasce como carrossel alimentado por uma lista.
 - Vitrine com abas (Vitrine PHC, Zero km, Seminovo, Repasse, Vendidos), carrosséis de recomendados e atalhos por faixa de preço.
-- **Animações fluidas**, incluindo a abertura do app com a marca PHC Auto (`assets/images/splash-icon.png`). A marca nova (18/11/2026) está em `assets/images/brand/`; os ícones e as versões recortadas saem dela.
+- **Animações fluidas**, incluindo a abertura do app com a marca PHC Auto (`logo-light.png` no tema claro e `logo-dark.png` no escuro, as mesmas da splash nativa). A marca nova (18/11/2026) está em `assets/images/brand/`; os ícones e as versões recortadas saem dela. Ícone do app (27/11/2026): `phc-auto-icone-claro.webp` (branco) é o ícone do launcher, da Play Store e do iOS no modo claro; `phc-auto-icone-escuro.webp` (preto) só aparece no modo escuro (ícone escuro do iOS, `logo-dark.png` na logo do app e na abertura, e `app-mark-dark.png` no aviso interno). O Android não troca o ícone do launcher pelo tema; no modo escuro ele usa o monocromático (ícone temático).
 - As capturas de outros apps de veículos que o usuário enviou são **referência de estrutura**. Nunca copie marca, nome, logo, texto ou arte de terceiros.
 
 ## Skills
@@ -123,6 +123,7 @@ Decisões que ainda precisam do usuário. Não as presuma resolvidas.
 1. **Chat em tempo real.** O WebSocket do backend só aceita as origens configuradas em `APP_CORS_ALLOWED_ORIGINS`. Pode ser preciso ajustar o backend para o app.
 2. **Pagamento com cartão.** A tokenização e o 3DS da Cielo usam scripts de navegador; no app provavelmente rodam numa WebView.
 3. ~~Assinatura de planos nas lojas~~ — **decidido em 18/11/2026** (ver "Assinaturas e lojas").
+4. **Consulta completa por placa.** Modelo decidido em 26/11/2026 (ver "Consulta completa por placa"); falta o site vender e o backend expor as consultas compradas.
 
 ## Assinaturas e lojas
 
@@ -133,3 +134,22 @@ Decisão do usuário em 18/11/2026: o app é **só de consumo** dos planos, no A
 - **Só no Android** há uma frase sem link: "A contratação e a troca de plano são feitas no site phcauto.com" (a Google Play permite em app de consumo, sem link direto). **No iPhone, nenhuma menção a comprar fora do app** (App Store 3.1.3, fora dos EUA).
 - Compra de **veículo** (bem físico) pela Cielo continua no app: as duas lojas exigem meio próprio para bens físicos.
 - Risco conhecido na Apple: a regra 3.1.3(b) pede que itens de assinatura multiplataforma também existam como compra da Apple. App só de consumo e sem nenhuma menção a compra costuma passar, mas a decisão é do revisor. Se a Apple exigir, as saídas são compra da Apple (StoreKit) ou, no Brasil, o link externo com a compra da Apple lado a lado (regras de junho de 2026).
+
+## Consulta completa por placa (planejada)
+
+Decisão do usuário em 26/11/2026, para quando a busca completa existir no site. Ainda não implementada.
+
+O site vai vender duas consultas avulsas pagas, cerca de R$ 20 e R$ 50: a **resumida** (respostas sim ou não) e a **detalhada** (todos os campos). No app elas seguem o **mesmo modelo dos planos**: compra só no site, e o app só mostra o que a conta já comprou. Por isso não há biblioteca de compra e tudo continua no Expo Go.
+
+- **Consulta simples:** fica como está em Consulta por placa, grátis dentro da cota do mês. O backend define a cota.
+- **Minhas consultas completas:** lista das consultas que a conta comprou no site (placa, tipo, data, situação). Ao tocar, o resultado completo abre no layout do app.
+- **Créditos:** se o site vender crédito em vez de consulta por placa, o app mostra o saldo e deixa gastar um crédito numa placa digitada. Saldo, validade e consumo ficam no backend. Esse fluxo tem um risco um pouco maior na Apple (parece liberar recurso pago); se o revisor recusar, ele sai do iPhone e fica só a lista.
+- **Não pode no app:** preço, "comprar", "desbloquear", botão ou link para o site. Também não pode teaser no resultado da consulta simples ("dados bloqueados, veja a consulta completa"). Vale nas duas plataformas.
+- **Frase sem link só no Android:** "As consultas completas são feitas no site phcauto.com." No iPhone, nenhuma menção, como no plano.
+- **Textos da Consulta por placa:** corrigidos em 26/11/2026; o app não mostra mais "Assinantes consultam sem limite" nem "Ver planos" e troca a mensagem de limite do backend (`ConsultarPlacaUseCase`, que convida a assinar) por texto próprio. Mantenha assim.
+- **Backend necessário:** listar as consultas completas da conta, abrir uma pelo id e, no modelo de créditos, saldo e consumo de crédito.
+- **Lojas:**
+  - Google Play aceita app só de consumo (risco baixo).
+  - Na Apple vale o mesmo risco da 3.1.3(b) dos planos, um pouco maior porque o relatório é conteúdo digital lido no app. Nas notas ao revisor, dizer que o app dá acesso ao que a conta adquiriu em phcauto.com e não vende nada digital.
+  - Plano B, só se a Apple exigir: as duas consultas também como compra da Apple, ao lado do site. Isso pede build de desenvolvimento e o backend validando o comprovante.
+- **A confirmar:** as regras da Apple para o Brasil (junho de 2026) dizem que texto estático sem link não paga taxa. Se isso valer sem aceitar os termos do Brasil, a frase do Android pode passar a aparecer também no iPhone, nas consultas e no plano. Ver https://developer.apple.com/support/payment-options-on-the-app-store-in-brazil

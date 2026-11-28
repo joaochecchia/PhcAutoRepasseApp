@@ -11,7 +11,9 @@ import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
 import { motion, radius, space } from '@/theme';
 
+/** Ícone do app: versão branca no tema claro, preta no escuro (as duas artes de assets/images/brand). */
 const logo = require('../../assets/images/app-mark.png');
+const logoDark = require('../../assets/images/app-mark-dark.png');
 
 export type InAppNotice = {
   /** Muda a cada aviso: um aviso novo com o anterior na tela troca o conteúdo e reinicia o tempo. */
@@ -147,7 +149,7 @@ export function InAppNoticeHost() {
       accessibilityRole="button"
       accessibilityLabel={notice.body ? `${notice.title}. ${notice.body}` : notice.title}
       accessibilityHint={notice.kind === 'CHAT' ? 'Abre a conversa' : 'Abre o aviso'}>
-      <Image source={logo} style={styles.logo} contentFit="contain" accessibilityIgnoresInvertColors />
+      <Image source={scheme === 'dark' ? logoDark : logo} style={styles.logo} contentFit="contain" accessibilityIgnoresInvertColors />
       <View style={styles.text}>
         <View style={styles.header}>
           <AppText variant="label" color="muted" numberOfLines={1} style={styles.app}>

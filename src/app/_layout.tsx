@@ -6,7 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { startChat, stopChat } from '@/api/chat-socket';
@@ -18,11 +18,13 @@ import { IntroProvider } from '@/hooks/use-intro';
 import { PushNotifications } from '@/hooks/use-push';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { AppThemeProvider, useTheme } from '@/hooks/use-theme';
-import { brandCharcoal } from '@/theme';
+import { palette } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
+  // Fundo da raiz no tema do sistema, o mesmo da splash nativa, para a passagem não piscar.
+  const rootBg = palette[useColorScheme() === 'dark' ? 'dark' : 'light'].bg;
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
@@ -42,7 +44,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={[styles.root, { backgroundColor: rootBg }]}>
       <QueryClientProvider client={queryClient}>
         <AppThemeProvider>
           <SessionProvider>
@@ -144,5 +146,5 @@ function Navigation() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: brandCharcoal },
+  root: { flex: 1 },
 });

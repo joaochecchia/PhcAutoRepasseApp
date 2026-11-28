@@ -36,13 +36,17 @@ function readable(value: string | null | undefined) {
 }
 
 function quotaText(quota: PlateQuota) {
-  if (quota.ilimitada) return 'Consultas ilimitadas na sua assinatura.';
-  return `${quota.usadas} de ${quota.limite} consultas usadas neste mês. Assinantes consultam sem limite.`;
+  if (quota.ilimitada) return 'Consultas ilimitadas no seu plano.';
+  return `${quota.usadas} de ${quota.limite} consultas usadas neste mês.`;
 }
+
+/** Limite do mês esgotado. Texto próprio: a mensagem do backend convida a assinar, o que o app não pode fazer. */
+const LIMIT_MESSAGE = 'Você já usou as consultas por placa deste mês. Elas voltam no próximo mês.';
 
 /**
  * Consulta por placa (PlateLookupPage do site): dados do veículo, versão e preço FIPE com histórico, ficha técnica e
- * bateria indicada. Assinante consulta sem limite; sem assinatura, 2 placas por mês (regra do backend).
+ * bateria indicada. O limite mensal vem do plano da conta (regra do backend). Sem convite para assinar: o app é só de
+ * consumo dos planos (ver "Assinaturas e lojas" no AGENTS.md).
  */
 export function PlateLookupScreen() {
   const { colors } = useTheme();
@@ -64,7 +68,7 @@ export function PlateLookupScreen() {
         <StateView
           icon={ScanSearch}
           title="Entre para consultar placas"
-          message="Sem assinatura são 2 placas por mês; assinantes consultam sem limite."
+          message="Cada conta tem consultas por placa por mês, conforme o plano."
           actionLabel="Entrar"
           onAction={() => router.push('/entrar')}
         />
@@ -109,8 +113,8 @@ export function PlateLookupScreen() {
         {lookup.isError ? (
           <Notice
             tone="error"
-            message={lookup.error.message}
-            actionLabel={limitReached ? 'Ver planos' : undefined}
+            message={limitReached ? LIMIT_MESSAGE : lookup.error.message}
+            actionLabel={limitReached ? 'Ver meu plano' : undefined}
             onAction={limitReached ? () => router.push('/planos' as Href) : undefined}
           />
         ) : null}
