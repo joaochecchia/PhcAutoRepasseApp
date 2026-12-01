@@ -182,18 +182,24 @@ export type ModerationPage = { conversas: ModerationConversation[]; pagina: numb
 
 const enc = encodeURIComponent;
 
-/** Fotos em revisão manual (adminPhotoReviewApi do site): aprovar borra as placas e publica; recusar avisa o anunciante. */
+/** Desfecho da aprovação: a verificação +18 e de placa ainda roda e pode recusar a foto ou mantê-la em revisão. */
+export type PhotoApprovalResult = { resultado: 'APROVADA' | 'RECUSADA' | 'MANTIDA_EM_REVISAO'; mensagem: string | null };
+
+/**
+ * Fotos em revisão manual (adminPhotoReviewApi do site): aprovar passa pela verificação +18 e de placa, borra as
+ * placas e publica; recusar avisa o anunciante.
+ */
 export const adminPhotoReviewApi = {
   list: (pagina: number, signal?: AbortSignal) =>
     request<PhotosInReviewPage>('/admin/anuncios/fotos-em-revisao', { auth: true, signal, params: { pagina, tamanho: 20 } }),
   summary: (signal?: AbortSignal) =>
     request<{ emRevisao: number }>('/admin/anuncios/fotos-em-revisao/resumo', { auth: true, signal }).then((data) => data.emRevisao),
-  /** O borrão da placa roda na aprovação: espera mais que o normal. */
+  /** A verificação +18 (classificador) e o borrão da placa rodam na aprovação: espera mais que o normal. */
   approve: (photo: Pick<PhotoInReview, 'origem' | 'id'>) =>
-    request<void>(`/admin/anuncios/fotos-em-revisao/${photo.origem}/${enc(photo.id)}/aprovacao`, {
+    request<PhotoApprovalResult>(`/admin/anuncios/fotos-em-revisao/${photo.origem}/${enc(photo.id)}/aprovacao`, {
       method: 'POST',
       auth: true,
-      timeoutMs: 60_000,
+      timeoutMs: 90_000,
     }),
   reject: (photo: Pick<PhotoInReview, 'origem' | 'id'>, motivo: string, apagarArquivo: boolean) =>
     request<void>(`/admin/anuncios/fotos-em-revisao/${photo.origem}/${enc(photo.id)}/recusa`, {

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { adminPhotoReviewApi, type PhotoInReview } from '@/api/admin';
+import { adminPhotoReviewApi, type PhotoApprovalResult, type PhotoInReview } from '@/api/admin';
 import { privateImageSource } from '@/api/client';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -21,6 +21,9 @@ import { radius, space, touch } from '@/theme';
 import { AdminGate } from './admin-gate';
 import { formatDateTime } from './format';
 import { Tag } from './ui';
+
+/** Aviso depois de uma decisão: confirmação, ou erro quando a verificação barrou a aprovação. */
+type Outcome = { ok: boolean; text: string };
 
 /** Mesma raiz do contador (usePhotosInReview): cada decisão atualiza a lista e o número. */
 const reviewKey = ['admin', 'photo-review'] as const;
@@ -45,8 +48,9 @@ const reasons = [
 
 /**
  * Fotos em revisão (AdminPhotoReview do site), para ADMIN e DONO: as que a moderação automática não decidiu sozinha
- * (dúvida, contato na imagem, recusa do modelo ou erro), as mais antigas primeiro. Aprovar borra as placas e publica;
- * recusar mostra o motivo ao anunciante, que pode trocar a foto. Conteúdo impróprio pode ter o arquivo apagado.
+ * (dúvida, contato na imagem, recusa do modelo ou erro), as mais antigas primeiro. Aprovar resolve a dúvida (ex.:
+ * flyer), mas a foto ainda passa pela verificação +18 e de placa antes de publicar: pode ser recusada ou continuar em
+ * revisão. Recusar mostra o motivo ao anunciante, que pode trocar a foto. Conteúdo impróprio pode ter o arquivo apagado.
  */
 export function PhotoReviewScreen() {
   return (
@@ -59,7 +63,7 @@ export function PhotoReviewScreen() {
 function PhotoReview() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [done, setDone] = useState('');
+  const [done, setDone] = useState<Outcome | null>(null);
   const list = useInfiniteQuery({
     queryKey: [...reviewKey, 'lista'],
     queryFn: ({ pageParam, signal }) => adminPhotoReviewApi.list(pageParam, signal),
@@ -86,7 +90,7 @@ function PhotoReview() {
               {total === 1 ? '1 foto aguardando' : `${total} fotos aguardando`}
             </AppText>
           ) : null}
-          {done ? <Notice tone="success" message={done} /> : null}
+          {done ? <Notice tone={done.ok ? 'success' : 'error'} message={done.text} /> : null}
         </View>
       }
       refreshControl={
@@ -132,7 +136,27 @@ function PhotoReview() {
   );
 }
 
-function PhotoCard({ photo, onDone }: { photo: PhotoInReview; onDone: (message: string) => void }) {
+/** Texto do aviso conforme o que a verificação fez com a foto aprovada. */
+function approvalOutcome(title: string, outcome: PhotoApprovalResult): Outcome {
+  if (outcome.resultado === 'APROVADA') {
+    return {
+      ok: true,
+      text: `Foto de "${title}" aprovada: passou pela verificação +18 e de placa, a placa foi borrada e a foto já aparece no anúncio.`,
+    };
+  }
+  if (outcome.resultado === 'RECUSADA') {
+    return {
+      ok: false,
+      text: `Foto de "${title}" não foi publicada. ${outcome.mensagem ?? 'A verificação automática recusou a foto.'}`,
+    };
+  }
+  return {
+    ok: false,
+    text: `Foto de "${title}" continua em revisão. ${outcome.mensagem ?? 'A verificação automática barrou a publicação.'}`,
+  };
+}
+
+function PhotoCard({ photo, onDone }: { photo: PhotoInReview; onDone: (outcome: Outcome) => void }) {
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const [rejecting, setRejecting] = useState(false);
@@ -140,18 +164,20 @@ function PhotoCard({ photo, onDone }: { photo: PhotoInReview; onDone: (message: 
   const [erase, setErase] = useState(false);
   const trimmed = reason.trim();
 
-  const finish = (message: string) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onDone(message);
+  const finish = (outcome: Outcome) => {
+    Haptics.notificationAsync(
+      outcome.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
+    );
+    onDone(outcome);
     void queryClient.invalidateQueries({ queryKey: reviewKey });
   };
   const approve = useMutation({
     mutationFn: () => adminPhotoReviewApi.approve(photo),
-    onSuccess: () => finish(`Foto de "${photo.titulo}" aprovada: a placa foi borrada e a foto já aparece no anúncio.`),
+    onSuccess: (outcome) => finish(approvalOutcome(photo.titulo, outcome)),
   });
   const reject = useMutation({
     mutationFn: () => adminPhotoReviewApi.reject(photo, trimmed, erase),
-    onSuccess: () => finish(`Foto de "${photo.titulo}" recusada. O anunciante foi avisado.`),
+    onSuccess: () => finish({ ok: true, text: `Foto de "${photo.titulo}" recusada. O anunciante foi avisado.` }),
   });
   const busy = approve.isPending || reject.isPending;
   const source = privateImageSource(photo.url, 'REVISAO');

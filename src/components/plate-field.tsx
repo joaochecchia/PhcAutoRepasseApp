@@ -19,6 +19,53 @@ function BrazilFlag() {
 }
 
 /**
+ * Placa Mercosul em miniatura, decorativa (o controle em volta leva o rótulo de acessibilidade). Mantém a proporção
+ * da placa real (400 × 130 mm, cerca de 3:1) e o texto em tamanho natural, sem esticar. Branca também no tema escuro.
+ */
+export function PlateBadge({ text = 'PHC1A23', width = 84 }: { text?: string; width?: number }) {
+  const height = Math.round(width / 3);
+  const band = Math.round(height * 0.26);
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={[badge.plate, { width, height }]}>
+      <View style={[badge.band, { height: band }]}>
+        <AppText allowFontScaling={false} style={[badge.country, { fontSize: band * 0.72, lineHeight: band }]}>
+          BRASIL
+        </AppText>
+        <View style={[badge.flag, { top: band * 0.15 }]}>
+          <Svg width={band * 0.7 * 1.4} height={band * 0.7} viewBox="0 0 28 20">
+            <Rect width={28} height={20} rx={2} fill="#009b3a" />
+            <Path d="M14 2.5 25.5 10 14 17.5 2.5 10Z" fill="#fedf00" />
+            <Circle cx={14} cy={10} r={4.6} fill="#002776" />
+          </Svg>
+        </View>
+      </View>
+      <View style={badge.body}>
+        <AppText
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[badge.chars, { fontSize: Math.round((height - band) * 0.62), lineHeight: height - band - 3 }]}>
+          {text}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
+const badge = StyleSheet.create({
+  plate: { borderWidth: 1.5, borderColor: '#1b1b1d', borderRadius: 4, overflow: 'hidden', backgroundColor: '#fff' },
+  band: { backgroundColor: '#1f3c94', alignItems: 'center', justifyContent: 'center' },
+  country: { color: '#fff', fontFamily: fonts.heading, letterSpacing: 1.2, includeFontPadding: false },
+  flag: { position: 'absolute', right: 3 },
+  body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  chars: { color: '#111', fontFamily: fonts.heading, letterSpacing: 0.8, includeFontPadding: false },
+});
+
+/**
  * Campo de placa com cara de placa Mercosul (faixa azul com "BRASIL" e bandeira, fundo branco, letras grandes),
  * igual ao do site. Guarda só letras e números, em maiúsculas (ABC1D23). Fica branco também no tema escuro.
  */

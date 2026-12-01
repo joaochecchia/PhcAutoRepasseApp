@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { ChevronRight, MessagesSquare, ScanSearch, Search, WifiOff } from 'lucide-react-native';
+import { ChevronRight, MessagesSquare, Search, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import type { SearchAd } from '@/api/contracts';
 import { AppText } from '@/components/app-text';
 import { Chip } from '@/components/chip';
 import { HeroCarousel } from '@/components/hero-carousel';
+import { PlateBadge } from '@/components/plate-field';
 import { PressableScale } from '@/components/pressable-scale';
 import { SectionHeader } from '@/components/section-header';
 import { ShowcaseTabs } from '@/components/showcase-tabs';
@@ -126,9 +127,7 @@ export function Home() {
             accessibilityRole="button"
             accessibilityLabel="Consulta por placa: veja versão, preço FIPE e ficha técnica"
             style={[styles.plateCard, { backgroundColor: colors.surface, borderColor: colors.red }]}>
-            <View style={[styles.plateIcon, { backgroundColor: colors.redTint }]}>
-              <ScanSearch size={22} color={colors.red} />
-            </View>
+            <PlateBadge />
             <View style={styles.flex}>
               <AppText variant="heading">Consulta por placa</AppText>
               <AppText variant="caption" color="muted">
@@ -295,7 +294,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1.5,
   },
-  plateIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   unread: {
     position: 'absolute',
     top: 2,

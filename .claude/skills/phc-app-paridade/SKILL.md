@@ -74,7 +74,7 @@ Visível só para os papéis de admin e dono, conforme `papel` da sessão. As ab
 | [~] | Banners da página inicial (alimentam o carrossel do Início) | `AdminBanners`, `BannerPreviewFrame` | `adminApi` (banners) |
 | [~] | Promoções de anúncios | `AdminPage` (aba promoções) | `adminApi` (promoções) |
 | [~] | Moderação de conversas | `AdminChats` | `chatModerationApi` |
-| [~] | Fotos em revisão (aprovar borra a placa; recusar avisa o anunciante, com opção de apagar o arquivo) | `AdminPhotoReview` | `adminPhotoReviewApi` |
+| [~] | Fotos em revisão (aprovar passa pela verificação +18 e de placa e borra a placa, podendo recusar ou manter em revisão; recusar avisa o anunciante, com opção de apagar o arquivo) | `AdminPhotoReview` | `adminPhotoReviewApi` |
 
 O servidor é quem autoriza. Esconder a tela no app é só conveniência.
 
