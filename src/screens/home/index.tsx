@@ -152,7 +152,7 @@ export function Home() {
             <StateView
               icon={WifiOff}
               title="Não conseguimos carregar os veículos"
-              message={`${home.error.message}\nServidor: ${apiOrigin}`}
+              message={__DEV__ ? `${home.error.message}\nServidor: ${apiOrigin}` : home.error.message}
               actionLabel="Tentar de novo"
               onAction={refresh}
             />

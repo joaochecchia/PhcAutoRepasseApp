@@ -89,7 +89,7 @@ docker compose up -d
 docker compose logs -f backend   # espere "Started BackendApplication"
 ```
 
-Ele escuta em `127.0.0.1:8080`. Sem `EXPO_PUBLIC_API_URL`, o app usa o computador que serve o Metro na porta 8080 (`src/api/client.ts`); o endereço em uso aparece em Menu › Sobre › Servidor. Para fixar outro:
+Ele escuta em `127.0.0.1:8080`. Sem `EXPO_PUBLIC_API_URL`, o app usa o computador que serve o Metro na porta 8080 (`src/api/client.ts`); o endereço em uso aparece em Menu › Sobre › Servidor (só em desenvolvimento; o app publicado não mostra essa linha). Para fixar outro:
 
 | Onde o app roda | `EXPO_PUBLIC_API_URL` |
 |---|---|

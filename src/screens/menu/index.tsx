@@ -28,7 +28,7 @@ import {
   ScanSearch,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fetchStatus } from '@/api/ads';
@@ -106,7 +106,11 @@ function openExternal(url: string, label: string) {
 function confirmLogout() {
   showDialog({
     title: 'Sair da conta?',
-    message: 'Para voltar, você vai precisar entrar com e-mail e senha ou Google.',
+    // O botão da Apple só existe no iPhone.
+    message:
+      Platform.OS === 'ios'
+        ? 'Para voltar, você vai precisar entrar com e-mail e senha, Google ou Apple.'
+        : 'Para voltar, você vai precisar entrar com e-mail e senha ou Google.',
     actions: [
       { label: 'Cancelar', kind: 'cancel' },
       {
@@ -124,7 +128,13 @@ function confirmLogout() {
 export function MenuScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const status = useQuery({ queryKey: ['status'], queryFn: ({ signal }) => fetchStatus(signal), refetchInterval: 30_000 });
+  // A linha "Servidor" é só de desenvolvimento: no app publicado parece tela de teste para quem usa e para o revisor.
+  const status = useQuery({
+    queryKey: ['status'],
+    queryFn: ({ signal }) => fetchStatus(signal),
+    refetchInterval: 30_000,
+    enabled: __DEV__,
+  });
   const online = status.data?.status === 'UP';
   const session = useSession();
   const user = session.status === 'authenticated' ? session.user : null;
@@ -205,20 +215,24 @@ export function MenuScreen() {
             onPress={() => openExternal(`https://www.instagram.com/${company.instagram}/`, 'Instagram')}
           />
           <Divider />
-          <Pressable onPress={() => status.refetch()} accessibilityRole="button" accessibilityLabel={`Servidor ${online ? 'no ar' : 'fora do ar'}, ${apiOrigin}`} style={styles.row}>
-            <Server size={20} color={colors.text} />
-            <View style={styles.flex}>
-              <AppText variant="bodyStrong">Servidor</AppText>
-              <AppText variant="caption" color="muted" numberOfLines={1}>
-                {apiOrigin}
-              </AppText>
-            </View>
-            <View style={[styles.status, { backgroundColor: status.isPending ? colors.border : online ? colors.deal : colors.red }]} />
-            <AppText variant="caption" color="muted">
-              {status.isPending ? 'Verificando' : online ? 'No ar' : 'Fora do ar'}
-            </AppText>
-          </Pressable>
-          <Divider />
+          {__DEV__ ? (
+            <>
+              <Pressable onPress={() => status.refetch()} accessibilityRole="button" accessibilityLabel={`Servidor ${online ? 'no ar' : 'fora do ar'}, ${apiOrigin}`} style={styles.row}>
+                <Server size={20} color={colors.text} />
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">Servidor</AppText>
+                  <AppText variant="caption" color="muted" numberOfLines={1}>
+                    {apiOrigin}
+                  </AppText>
+                </View>
+                <View style={[styles.status, { backgroundColor: status.isPending ? colors.border : online ? colors.deal : colors.red }]} />
+                <AppText variant="caption" color="muted">
+                  {status.isPending ? 'Verificando' : online ? 'No ar' : 'Fora do ar'}
+                </AppText>
+              </Pressable>
+              <Divider />
+            </>
+          ) : null}
           <Row icon={FileText} label="Versão" note={Constants.expoConfig?.version ?? '—'} />
         </View>
         <View style={styles.legal}>

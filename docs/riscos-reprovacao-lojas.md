@@ -1,8 +1,8 @@
 # Riscos de reprovação — App Store e Google Play
 
-Situação em 19/11/2026, conferida no código do app (`app.json`, `src/`) e do site/backend (`../PhcAutoRepasse`).
-**O app ainda não foi enviado para revisão nem testado num build de loja.** Nada aqui garante aprovação: a decisão é
-do revisor de cada loja.
+Situação em 19/11/2026, conferida no código do app (`app.json`, `src/`) e do site/backend (`../PhcAutoRepasse`),
+atualizada em 01/12/2026 depois do primeiro build iOS (0.1.0, build 1) no TestFlight contra o backend de produção.
+**O app ainda não foi enviado para revisão.** Nada aqui garante aprovação: a decisão é do revisor de cada loja.
 
 Legenda: **Corrigido** (no código, com teste), **Falta configurar** (fora do código), **Decisão** (produto ou
 jurídico), **Risco** (depende do revisor), **Não verificado** (precisa de aparelho, build ou credencial).
@@ -28,20 +28,26 @@ jurídico), **Risco** (depende do revisor), **Não verificado** (precisa de apar
   - app: `src/screens/account/delete-account.tsx` e `deletion-flow.ts`;
   - site: `AccountPrivacy.tsx`, `AccountDeletionPage.tsx` e `lib/accountSafety.ts`.
 
+**Configurado em 01/12/2026:**
+
+- Chave "Sign in with Apple" criada (Key ID `U2KJ5Z4C32`, ligada ao App ID `com.phcauto.app`, Team ID `P32VS3C442`).
+- No `.env` de produção: `APPLE_CLIENT_IDS=com.phcauto.app`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` e
+  `APPLE_TOKENS_CHAVE`. O backend lê a chave ao iniciar e subiu sem erro.
+- Para trocar a chave de cifra, mover a antiga para `APPLE_TOKENS_CHAVE_ANTERIOR`.
+
+**Verificado em 01/12/2026 (TestFlight, backend de produção):**
+
+- Token aceito, código trocado com a Apple e token guardado cifrado (1 linha em `identidade.tokens_apple`).
+- Conta nova com "Ocultar meu e-mail": cadastro concluído e exclusão pelo app com o acesso revogado na Apple.
+- E-mail que já tem conta com senha: recusado com "conta já existe", como previsto.
+- Antes, testado localmente simulando a conta Apple no banco: exclusão `SEM_TOKEN`, `PENDENTE` com o token indo para a
+  fila, e `NAO_SE_APLICA`.
+
 **Falta configurar:**
 
-- Criar a chave "Sign in with Apple" em developer.apple.com › Keys.
-- Definir no backend de produção:
-  - `APPLE_TEAM_ID`, `APPLE_KEY_ID` e `APPLE_PRIVATE_KEY` (o conteúdo do .p8);
-  - `APPLE_TOKENS_CHAVE`, gerada com `openssl rand -base64 32`.
-- Guardar a chave de cifra só no `.env` de produção e num cofre de senhas.
-- Para trocar a chave de cifra, mover a antiga para `APPLE_TOKENS_CHAVE_ANTERIOR`.
+- Cadastrar `phcauto.com` e o remetente do Brevo em Certificates, IDs & Profiles › Services › "Sign in with Apple for
+  Email Communication". Sem isso, e-mails para endereços `@privaterelay.appleid.com` não chegam.
 - Informar `https://phcauto.com/excluir-conta` no Play Console.
-
-**Não verificado:**
-
-- Troca do código e revogação com a Apple de verdade: exige build de desenvolvimento ou TestFlight e a chave real; no Expo Go o código é de outro cliente.
-- Testado localmente, simulando a conta Apple direto no banco: exclusão `SEM_TOKEN`, `PENDENTE` com o token indo para a fila, e `NAO_SE_APLICA`.
 
 **Limites que continuam:**
 
@@ -121,13 +127,15 @@ jurídico), **Risco** (depende do revisor), **Não verificado** (precisa de apar
 
 | Item | Situação |
 | --- | --- |
-| `ios.infoPlist.ITSAppUsesNonExemptEncryption` | Não definido no `app.json` (cada build pede a resposta sobre criptografia) |
-| `supportsTablet: true` | Continua; o app não foi testado no iPad |
+| `ios.infoPlist.ITSAppUsesNonExemptEncryption` | Corrigido em 01/12/2026: `false` no `app.json` (gravado pelo EAS no primeiro build) |
+| `supportsTablet: true` | Continua; o usuário informou em 01/12/2026 que testou no iPad. A loja exige capturas do iPad de 13" |
 | `ACCESS_FINE_LOCATION` no Android | Continua declarado, embora a busca use precisão reduzida |
-| Linha "Servidor" no Menu | Continua visível em produção |
-| Diálogo de saída cita só Google | Continua (no iPhone, falta citar Apple) |
+| Coordenadas do "Perto de mim" | O app envia latitude e longitude sem arredondar; por isso a privacidade da App Store declara Precise e Coarse Location. Arredondar para 2 casas permitiria declarar só Coarse |
+| Linha "Servidor" no Menu | Corrigido em 01/12/2026: só aparece em desenvolvimento (`__DEV__`), como o endereço na mensagem de erro da tela inicial |
+| Diálogo de saída cita só Google | Corrigido em 01/12/2026: no iPhone cita também Apple |
 | Textos de permissão (câmera, fotos, localização) | Corrigidos em 19/11/2026; valem a partir do próximo build |
-| Conta de demonstração (`MFA_ISENTOS`) | Implementado; falta criar a conta em produção e informar às lojas |
+| Conta de demonstração (`MFA_ISENTOS`) | O usuário informou em 01/12/2026 que a conta existe; falta informar o login nas notas ao revisor e conferir que entra sem código |
+| Versão | 1.0.0 a partir de 01/12/2026, para bater com a versão 1.0 criada no App Store Connect (o build 1 era 0.1.0) |
 
 ## 6. Itens de envio
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "PHC Auto",
     "slug": "phc-auto",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "phcauto",
@@ -15,7 +15,10 @@
         "light": "./assets/images/icon.png",
         "dark": "./assets/images/icon-dark.png"
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.phcauto.app",
