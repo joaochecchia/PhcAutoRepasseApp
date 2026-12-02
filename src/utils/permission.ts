@@ -1,53 +1,50 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
+import { Camera, CameraOff, Hand, MapPin, MapPinOff, ShieldCheck } from 'lucide-react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
-import { showDialog } from '@/components/dialog';
+import { showPermissionSheet, type PermissionSheetOptions } from '@/components/permission-sheet';
 
 type Status = { granted: boolean; canAskAgain: boolean };
 
 type Explanation = {
   get: () => Promise<Status>;
   request: () => Promise<Status>;
-  /** Antes do pedido do sistema, na interface do app. */
-  title: string;
-  message: string;
-  allowLabel: string;
+  /** Antes do pedido do sistema, na interface do app. Só "Continuar": a Apple recusa pré-permissão com saída. */
+  intro: Omit<PermissionSheetOptions, 'primary' | 'secondary' | 'note'>;
   /** Quando o sistema não pergunta mais: só os ajustes do aparelho liberam. */
-  blockedTitle: string;
-  blockedMessage: string;
+  blocked: Pick<PermissionSheetOptions, 'icon' | 'title' | 'message'>;
 };
 
+const device = Platform.OS === 'ios' ? (Platform.isPad ? 'o iPad' : 'o iPhone') : 'o Android';
+
 /**
- * O pedido de permissão do sistema não aceita tema nem texto do app. Por isso a explicação vem antes, num diálogo
- * do PHC Auto, e o sistema só é chamado depois que a pessoa aceita. Recusada de vez, oferece abrir os ajustes.
- * Devolve true quando o recurso pode ser usado agora.
+ * O pedido de permissão do sistema não aceita tema nem texto do app. Por isso a explicação vem antes, numa folha
+ * do PHC Auto, e leva direto ao pedido do sistema, onde a pessoa permite ou não. Recusada de vez, oferece abrir os
+ * ajustes. Devolve true quando o recurso pode ser usado agora.
  */
 async function askWithExplanation(options: Explanation): Promise<boolean> {
   const current = await options.get();
   if (current.granted) return true;
   if (!current.canAskAgain) {
-    showDialog({
-      title: options.blockedTitle,
-      message: options.blockedMessage,
-      actions: [
-        { label: 'Agora não', kind: 'cancel' },
-        { label: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-      ],
-    });
+    const choice = await showPermissionSheet({ ...options.blocked, primary: 'Abrir ajustes', secondary: 'Agora não' });
+    if (choice === 'primary') Linking.openSettings();
+    // Sem a folha, o alerta do sistema ainda avisa e leva aos ajustes.
+    if (choice === 'unshown') {
+      Alert.alert(options.blocked.title, options.blocked.message, [
+        { text: 'Agora não', style: 'cancel' },
+        { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+      ]);
+    }
     return false;
   }
-  const accepted = await new Promise<boolean>((resolve) =>
-    showDialog({
-      title: options.title,
-      message: options.message,
-      actions: [
-        { label: 'Agora não', kind: 'cancel', onPress: () => resolve(false) },
-        { label: options.allowLabel, onPress: () => resolve(true) },
-      ],
-    }),
-  );
-  if (!accepted) return false;
+  const choice = await showPermissionSheet({
+    ...options.intro,
+    primary: 'Continuar',
+    note: `Em seguida, ${device} pergunta se você permite.`,
+  });
+  // A explicação é opcional: se a folha não apareceu, segue direto para o pedido do sistema.
+  if (choice === 'secondary') return false;
   return (await options.request()).granted;
 }
 
@@ -56,11 +53,20 @@ export function ensureCameraPermission(purpose: string) {
   return askWithExplanation({
     get: ImagePicker.getCameraPermissionsAsync,
     request: ImagePicker.requestCameraPermissionsAsync,
-    title: 'Usar a câmera',
-    message: `Para ${purpose} direto pelo app. A foto só é enviada quando você confirmar.`,
-    allowLabel: 'Permitir câmera',
-    blockedTitle: 'Câmera desligada',
-    blockedMessage: `A câmera está desligada para o PHC Auto nos ajustes do aparelho. Ative lá para ${purpose}.`,
+    intro: {
+      icon: Camera,
+      title: 'Usar a câmera',
+      message: `Para ${purpose} direto pelo app.`,
+      points: [
+        { icon: Hand, text: 'A câmera só abre quando você toca em "Tirar foto".' },
+        { icon: ShieldCheck, text: 'Nenhuma foto é enviada antes de você confirmar.' },
+      ],
+    },
+    blocked: {
+      icon: CameraOff,
+      title: 'Câmera desligada',
+      message: `A câmera está desligada para o PHC Auto nos ajustes d${device}. Ative lá para ${purpose}.`,
+    },
   });
 }
 
@@ -69,12 +75,19 @@ export function ensureLocationPermission() {
   return askWithExplanation({
     get: Location.getForegroundPermissionsAsync,
     request: Location.requestForegroundPermissionsAsync,
-    title: 'Usar sua localização',
-    message:
-      'Para mostrar veículos e lojas perto de você. O PHC Auto usa só a região aproximada, e só quando você pede.',
-    allowLabel: 'Permitir localização',
-    blockedTitle: 'Localização desligada',
-    blockedMessage:
-      'A localização está desligada para o PHC Auto nos ajustes do aparelho. Ative lá para buscar perto de você.',
+    intro: {
+      icon: MapPin,
+      title: 'Usar sua localização',
+      message: 'Para mostrar veículos e lojas perto de você.',
+      points: [
+        { icon: ShieldCheck, text: 'O PHC Auto usa só a região aproximada.' },
+        { icon: Hand, text: 'Só quando você toca em "Perto de mim".' },
+      ],
+    },
+    blocked: {
+      icon: MapPinOff,
+      title: 'Localização desligada',
+      message: `A localização está desligada para o PHC Auto nos ajustes d${device}. Ative lá para buscar perto de você.`,
+    },
   });
 }

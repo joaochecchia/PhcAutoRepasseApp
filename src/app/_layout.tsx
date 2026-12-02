@@ -6,12 +6,14 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { startChat, stopChat } from '@/api/chat-socket';
 import { DialogHost } from '@/components/dialog';
+import { PermissionSheetHost } from '@/components/permission-sheet';
 import { InAppNoticeHost } from '@/components/in-app-notice';
+import { ModalBackButton } from '@/components/modal-back-button';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { FavoritesProvider } from '@/hooks/use-favorites';
 import { IntroProvider } from '@/hooks/use-intro';
@@ -55,6 +57,7 @@ export default function RootLayout() {
                 <PushNotifications />
                 <InAppNoticeHost />
                 <DialogHost />
+                <PermissionSheetHost />
                 <SplashOverlay ready />
               </IntroProvider>
             </FavoritesProvider>
@@ -75,6 +78,30 @@ function ChatConnection() {
   return null;
 }
 
+/** Rotas com presentation: 'modal' abaixo. Mantenha as duas listas iguais. */
+const MODAL_ROUTES = new Set([
+  'comprar/[id]',
+  'denunciar',
+  'entrar',
+  'cadastro',
+  'redefinir-senha',
+  'minha-conta/excluir',
+  'admin/usuarios/novo',
+  'anunciar',
+]);
+
+/**
+ * No iOS, um modal e tudo o que é aberto por cima dele aparecem como folhas empilhadas, sem o voltar do sistema.
+ * Essas telas ganham a seta de sair (ModalBackButton). Na primeira montagem a tela recém-aberta ainda não está
+ * na pilha devolvida pela navegação; nesse caso ela está no topo e todas as rotas da pilha ficam abaixo dela.
+ */
+function opensAsModal(routes: readonly { key: string; name: string }[], route: { key?: string; name: string }) {
+  if (MODAL_ROUTES.has(route.name)) return true;
+  const index = routes.findIndex((item) => item.key === route.key);
+  const below = index >= 0 ? routes.slice(0, index) : routes;
+  return below.some((item) => MODAL_ROUTES.has(item.name));
+}
+
 function Navigation() {
   const { colors, scheme } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -87,7 +114,7 @@ function Navigation() {
       <View style={[styles.root, { backgroundColor: colors.bg }]}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
-          screenOptions={{
+          screenOptions={({ navigation, route }) => ({
             contentStyle: { backgroundColor: colors.bg },
             headerTintColor: colors.red,
             // Só a seta no voltar: sem título, o iOS mostraria o nome da tela anterior ou da rota.
@@ -95,7 +122,10 @@ function Navigation() {
             // No iOS 26 o cabeçalho padrão é de vidro (transparente) e a tela começa por baixo dele.
             // Opaco, o react-native-screens desconta a altura da barra pela área segura em toda tela.
             headerTransparent: false,
-          }}>
+            ...(Platform.OS === 'ios' && opensAsModal(navigation.getState().routes, route)
+              ? { headerLeft: () => <ModalBackButton onPress={() => navigation.goBack()} /> }
+              : null),
+          })}>
           {/* Sem cabeçalho, mas com título: é o que o menu do voltar (toque longo) lista no lugar da rota. */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PHC Auto' }} />
           <Stack.Screen name="anuncio/[id]" options={{ headerShown: false, title: 'Anúncio' }} />

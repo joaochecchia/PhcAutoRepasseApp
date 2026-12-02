@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, UserRound } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Platform, StyleSheet, View } from 'react-native';
 
 import type { UploadFile } from '@/api/announce';
 import { AppText } from '@/components/app-text';
@@ -47,36 +47,55 @@ export function ProfilePhotoPicker({
   onChange: (file: UploadFile | null) => void;
   hint?: string;
 }) {
+  const { scheme } = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function apply(result: ImagePicker.ImagePickerResult) {
-    if (result.canceled || !result.assets[0]) return;
-    setBusy(true);
+  async function pick(source: 'camera' | 'library') {
     setError('');
     try {
+      let result: ImagePicker.ImagePickerResult;
+      if (source === 'camera') {
+        if (!(await ensureCameraPermission('tirar sua foto de perfil'))) return;
+        result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], exif: false, quality: 1 });
+      } else {
+        // Sem recorte: assim o iOS usa o seletor de fotos atual, que não pede permissão. A foto aparece num círculo
+        // que preenche o espaço, então não precisa ser quadrada.
+        result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], exif: false, quality: 1 });
+      }
+      if (result.canceled || !result.assets[0]) return;
+      setBusy(true);
       onChange(await preparePhoto(result.assets[0], 'perfil.jpg', 1024));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Não foi possível preparar a foto.');
+      setError(
+        reason instanceof Error && reason.message
+          ? `Não foi possível abrir a ${source === 'camera' ? 'câmera' : 'galeria'}. ${reason.message}`
+          : 'Não foi possível preparar a foto.',
+      );
     } finally {
       setBusy(false);
     }
   }
 
   function choose() {
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], exif: false, quality: 1 };
+    // No iPhone, o menu de ações do sistema só devolve a escolha depois de fechar; a galeria aberta por cima de um
+    // Modal do React Native ainda fechando é descartada pelo iOS sem aviso.
+    if (Platform.OS === 'ios') {
+      ActionSheetIOS.showActionSheetWithOptions(
+        { title: 'Foto de perfil', options: ['Tirar foto', 'Escolher da galeria', 'Cancelar'], cancelButtonIndex: 2, userInterfaceStyle: scheme },
+        (index) => {
+          if (index === 0) pick('camera');
+          if (index === 1) pick('library');
+        },
+      );
+      return;
+    }
     showDialog({
       title: 'Foto de perfil',
       actions: [
         { label: 'Cancelar', kind: 'cancel' },
-        {
-          label: 'Tirar foto',
-          onPress: async () => {
-            if (!(await ensureCameraPermission('tirar sua foto de perfil'))) return;
-            apply(await ImagePicker.launchCameraAsync(options));
-          },
-        },
-        { label: 'Escolher da galeria', onPress: async () => apply(await ImagePicker.launchImageLibraryAsync(options)) },
+        { label: 'Tirar foto', onPress: () => pick('camera') },
+        { label: 'Escolher da galeria', onPress: () => pick('library') },
       ],
     });
   }

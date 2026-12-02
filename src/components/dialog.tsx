@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -30,6 +30,11 @@ export function showDialog(options: DialogOptions) {
 export function DialogHost() {
   const { colors } = useTheme();
   const [dialog, setDialog] = useState<DialogOptions | null>(null);
+  const pending = useRef<(() => void) | null>(null);
+  // No iOS, fechar um Modal que ainda está abrindo é ignorado pelo sistema e deixa uma camada invisível que engole
+  // os toques (o app parece congelado). O fechamento espera o onShow.
+  const shown = useRef(false);
+  const pendingClose = useRef<{ action?: DialogAction } | null>(null);
 
   useEffect(() => {
     present = setDialog;
@@ -38,14 +43,45 @@ export function DialogHost() {
     };
   }, []);
 
+  function runPending() {
+    shown.current = false;
+    const run = pending.current;
+    pending.current = null;
+    run?.();
+  }
+
+  function onShow() {
+    shown.current = true;
+    const queued = pendingClose.current;
+    pendingClose.current = null;
+    if (queued) finish(queued.action);
+  }
+
   const actions: DialogAction[] = dialog?.actions?.length ? dialog.actions : [{ label: 'Entendi' }];
   const cancel = actions.find((action) => action.kind === 'cancel');
   const stacked = actions.length > 2;
 
   function close(action?: DialogAction) {
+    if (pendingClose.current) return;
+    if (Platform.OS === 'ios' && !shown.current) {
+      pendingClose.current = { action };
+      return;
+    }
+    finish(action);
+  }
+
+  function finish(action?: DialogAction) {
     setDialog(null);
     if (action?.kind === 'destructive') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    action?.onPress?.();
+    if (!action?.onPress) return;
+    if (Platform.OS !== 'ios') {
+      action.onPress();
+      return;
+    }
+    // No iOS, uma tela nativa (galeria, câmera, compartilhar) aberta enquanto o Modal ainda fecha é descartada sem
+    // aviso. A ação espera o Modal sumir (onDismiss); o tempo limite só cobre o caso de onDismiss não chegar.
+    pending.current = action.onPress;
+    setTimeout(runPending, 1000);
   }
 
   // Tocar fora ou no voltar do Android só fecha quando existe um caminho neutro (cancelar ou aviso simples).
@@ -61,6 +97,8 @@ export function DialogHost() {
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
+      onShow={onShow}
+      onDismiss={runPending}
       onRequestClose={dismiss}>
       <View style={styles.center}>
         <Pressable
