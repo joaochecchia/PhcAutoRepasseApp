@@ -86,10 +86,20 @@ function Navigation() {
       }}>
       <View style={[styles.root, { backgroundColor: colors.bg }]}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ contentStyle: { backgroundColor: colors.bg }, headerTintColor: colors.red }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="anuncio/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="lote/[id]" options={{ headerShown: false }} />
+        <Stack
+          screenOptions={{
+            contentStyle: { backgroundColor: colors.bg },
+            headerTintColor: colors.red,
+            // Só a seta no voltar: sem título, o iOS mostraria o nome da tela anterior ou da rota.
+            headerBackButtonDisplayMode: 'minimal',
+            // No iOS 26 o cabeçalho padrão é de vidro (transparente) e a tela começa por baixo dele.
+            // Opaco, o react-native-screens desconta a altura da barra pela área segura em toda tela.
+            headerTransparent: false,
+          }}>
+          {/* Sem cabeçalho, mas com título: é o que o menu do voltar (toque longo) lista no lugar da rota. */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PHC Auto' }} />
+          <Stack.Screen name="anuncio/[id]" options={{ headerShown: false, title: 'Anúncio' }} />
+          <Stack.Screen name="lote/[id]" options={{ headerShown: false, title: 'Lote' }} />
           <Stack.Screen name="privacidade" options={{ title: 'Privacidade', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="planos" options={{ title: 'Meu plano', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="comprar/[id]" options={{ presentation: 'modal', title: 'Comprar veículo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
