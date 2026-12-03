@@ -21,6 +21,16 @@ export type PasswordStep = {
 
 const optional = (value: string | undefined) => value?.trim() || null;
 
+/** E-mail que a Apple cria quando a pessoa escolhe "Ocultar meu e-mail": ninguém o digita de cabeça no site. */
+export const isHiddenAppleEmail = (email: string | null | undefined) =>
+  Boolean(email?.trim().toLowerCase().endsWith('@privaterelay.appleid.com'));
+
+/** Como a pessoa entra hoje, para os textos de Minha conta: senha, Apple ou Google. */
+export function signInMethod(profile: Pick<UserProfile, 'possuiSenhaLocal' | 'contaApple'>) {
+  if (profile.possuiSenhaLocal) return 'senha' as const;
+  return profile.contaApple ? ('apple' as const) : ('google' as const);
+}
+
 export function addressFromDraft(values: AccountDraft): Address {
   return {
     cep: onlyDigits(values['endereco.cep'] ?? ''),
@@ -101,13 +111,24 @@ export const accountApi = {
     }
   },
 
-  /** Merge patch: número e complemento vazios vão como null e são apagados. */
-  updateProfile: (usuarioId: string, values: AccountDraft) =>
-    request<UserProfile>(`/usuarios/${encodeURIComponent(usuarioId)}`, {
-      method: 'PATCH',
-      body: personFields(values),
+  /**
+   * Merge patch: número e complemento vazios vão como null e são apagados. O e-mail não vai junto: ele só muda pela
+   * troca confirmada por código (changeEmail), e um formulário antigo não pode desfazer essa troca.
+   */
+  updateProfile: (usuarioId: string, values: AccountDraft) => {
+    const { email: _email, ...body } = personFields(values);
+    return request<UserProfile>(`/usuarios/${encodeURIComponent(usuarioId)}`, { method: 'PATCH', body, auth: true });
+  },
+
+  /** Troca de e-mail: o código vai para o e-mail novo. senhaAtual só para contas que já têm senha. */
+  requestEmailChange: (novoEmail: string, senhaAtual?: string) =>
+    request<PasswordStep>('/credenciais/email/desafio', {
+      method: 'POST',
+      body: { novoEmail: novoEmail.trim(), senhaAtual: senhaAtual || undefined },
       auth: true,
     }),
+  confirmEmailChange: (challengeId: string, codigo: string) =>
+    request<{ email: string }>('/credenciais/email/confirmar', { method: 'POST', body: { challengeId, codigo }, auth: true }),
 
   uploadPhoto(usuarioId: string, photo: UploadFile) {
     const form = new FormData();

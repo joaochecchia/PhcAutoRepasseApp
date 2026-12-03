@@ -2,12 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { ChevronRight, Download, KeyRound, ShieldCheck, Trash2, UserRound, WifiOff, type LucideIcon } from 'lucide-react-native';
+import { AtSign, ChevronRight, Download, KeyRound, ShieldCheck, Trash2, UserRound, WifiOff, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { accountApi, draftFromProfile, type AccountDraft } from '@/api/account';
+import { accountApi, draftFromProfile, isHiddenAppleEmail, signInMethod, type AccountDraft } from '@/api/account';
 import { AddressFields, PersonFields, validateAccount } from '@/components/account-fields';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -110,6 +110,8 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
     );
 
   const hasPassword = account.data.possuiSenhaLocal;
+  const method = signInMethod(account.data);
+  const hiddenEmail = isHiddenAppleEmail(account.data.email);
   const missingAddress = !account.data.endereco;
   const errorCount = Object.keys(errors).length;
 
@@ -119,9 +121,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
         <AppText color="muted">
           {fromAnnounce
             ? 'Confira os dados do anunciante. Eles ficam no cadastro; o anúncio público mostra só a cidade do veículo.'
-            : hasPassword
-              ? 'Consulte e atualize seus dados, sua foto e sua senha.'
-              : 'Consulte e atualize os dados e a foto da sua conta Google.'}
+            : 'Consulte e atualize seus dados, sua foto e o acesso à conta.'}
         </AppText>
 
         <ProfilePhotoPicker
@@ -139,7 +139,8 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
         ) : null}
 
         <SectionTitle title="Dados pessoais" />
-        <PersonFields values={values} errors={errors} onChange={change} lockType />
+        {/* O e-mail é o de acesso: muda só em Segurança › Trocar e-mail, confirmado por código. */}
+        <PersonFields values={values} errors={errors} onChange={change} lockType lockEmail />
         <SectionTitle title="Endereço" note="Faz parte do cadastro e não aparece nos anúncios." />
         <AddressFields values={values} errors={errors} onChange={change} />
 
@@ -149,8 +150,30 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
 
         {fromAnnounce ? null : (
           <>
-            <SectionTitle title="Segurança" />
+            <SectionTitle
+              title="Acesso à conta"
+              note={
+                method === 'apple'
+                  ? 'Você entra com a Apple. Crie uma senha para entrar também pelo site e em outros aparelhos.'
+                  : method === 'google'
+                    ? 'Você entra com o Google. Se quiser, crie também uma senha.'
+                    : undefined
+              }
+            />
+            {hiddenEmail && !hasPassword ? (
+              <Notice
+                tone="info"
+                message="O e-mail desta conta foi criado pela Apple para esconder o seu. Troque por um e-mail seu antes de criar a senha: o código chega nele, e é com ele que você entra no site."
+              />
+            ) : null}
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Row
+                icon={AtSign}
+                label="Trocar e-mail"
+                note={hiddenEmail ? 'E-mail oculto pela Apple' : account.data.email}
+                onPress={() => router.push('/minha-conta/email' as Href)}
+              />
+              <Divider />
               {hasPassword ? (
                 <Row
                   icon={KeyRound}
@@ -159,7 +182,12 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
                   onPress={() => router.push({ pathname: '/redefinir-senha', params: { origem: 'perfil' } })}
                 />
               ) : (
-                <Row icon={KeyRound} label="Conta Google" note="Você entra com o Google; esta conta não tem senha." />
+                <Row
+                  icon={KeyRound}
+                  label="Criar senha"
+                  note="Para entrar com e-mail e senha. Enviamos um código para o seu e-mail antes."
+                  onPress={() => router.push({ pathname: '/redefinir-senha', params: { origem: 'perfil', modo: 'criar' } })}
+                />
               )}
             </View>
 

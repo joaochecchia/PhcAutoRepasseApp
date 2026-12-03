@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { CheckCircle2, KeyRound, MailCheck } from 'lucide-react-native';
@@ -13,6 +14,8 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
+import { accountQueryKey } from '@/hooks/use-account';
+import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { fonts, radius, space } from '@/theme';
 
@@ -22,10 +25,14 @@ type Step = 'identify' | 'code' | 'password' | 'done';
  * Nova senha, como no site (ResetPasswordPage): o código por e-mail confirma a identidade, depois a senha nova.
  * `change`: troca de quem está logado (o código vai para o e-mail da conta). Trocar a senha encerra as sessões,
  * então no fim a pessoa entra de novo.
+ * `create`: primeira senha de uma conta criada com Google ou Apple. O fluxo é o mesmo, mas a sessão continua e no
+ * fim a tela só fecha (volta para Minha conta ou para o fim do cadastro).
  */
-export function PasswordScreen({ change }: { change: boolean }) {
+export function PasswordScreen({ change, create = false }: { change: boolean; create?: boolean }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const session = useSession();
   const [step, setStep] = useState<Step>(change ? 'code' : 'identify');
   const [email, setEmail] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -98,8 +105,14 @@ export function PasswordScreen({ change }: { change: boolean }) {
       setToken('');
       setSenha('');
       setConfirmacao('');
-      // A troca encerra as sessões no servidor; aqui também.
-      if (change) await authApi.logout().catch(() => undefined);
+      if (create) {
+        // A primeira senha não encerra a sessão: só atualiza a conta para Minha conta mostrar "Alterar senha".
+        if (session.status === 'authenticated')
+          await queryClient.invalidateQueries({ queryKey: accountQueryKey(session.user.usuarioId) });
+      } else if (change) {
+        // A troca encerra as sessões no servidor; aqui também.
+        await authApi.logout().catch(() => undefined);
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setStep('done');
     } catch (reason) {
@@ -179,7 +192,14 @@ export function PasswordScreen({ change }: { change: boolean }) {
         {step === 'password' ? (
           <Animated.View key="password" entering={SlideInRight.duration(260).reduceMotion(ReduceMotion.System)} style={styles.step}>
             <Icon icon={KeyRound} />
-            <Heading title="Crie a nova senha" text="Use uma senha só para a PHC Auto." />
+            <Heading
+              title={create ? 'Crie sua senha' : 'Crie a nova senha'}
+              text={
+                create
+                  ? 'Com ela você entra com o e-mail da conta em qualquer aparelho, sem deixar de usar o jeito de hoje. Use uma senha só para a PHC Auto.'
+                  : 'Use uma senha só para a PHC Auto.'
+              }
+            />
             <TextField
               label="Nova senha"
               value={senha}
@@ -205,7 +225,7 @@ export function PasswordScreen({ change }: { change: boolean }) {
               returnKeyType="done"
               onSubmitEditing={savePassword}
             />
-            <Button label="Salvar nova senha" onPress={savePassword} loading={busy} />
+            <Button label={create ? 'Criar senha' : 'Salvar nova senha'} onPress={savePassword} loading={busy} />
           </Animated.View>
         ) : null}
 
@@ -214,8 +234,17 @@ export function PasswordScreen({ change }: { change: boolean }) {
             <View style={[styles.icon, { backgroundColor: colors.dealTint }]}>
               <CheckCircle2 size={28} color={colors.deal} />
             </View>
-            <Heading title="Senha alterada" text="Entre de novo com a nova senha. Por segurança, as outras sessões da conta foram encerradas." />
-            <Button label="Entrar" onPress={() => (change ? router.replace('/entrar') : router.back())} />
+            {create ? (
+              <>
+                <Heading title="Senha criada" text="Agora você também entra com o e-mail da conta e essa senha, no site e em outros aparelhos." />
+                <Button label="Concluir" onPress={() => router.back()} />
+              </>
+            ) : (
+              <>
+                <Heading title="Senha alterada" text="Entre de novo com a nova senha. Por segurança, as outras sessões da conta foram encerradas." />
+                <Button label="Entrar" onPress={() => (change ? router.replace('/entrar') : router.back())} />
+              </>
+            )}
           </Animated.View>
         ) : null}
 

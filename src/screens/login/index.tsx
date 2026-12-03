@@ -74,16 +74,21 @@ export function Login() {
   const session = useSession();
   const closed = useRef(false);
 
-  /** Fecha o login uma vez só, venha a sessão daqui ou do cadastro aberto por cima. */
+  /**
+   * Fecha o login uma vez só, venha a sessão daqui ou do cadastro aberto por cima. Só com o login em foco: o
+   * cadastro com a Apple termina numa etapa própria (criar senha, trocar e-mail) e, ao fechar, devolve o foco aqui.
+   */
   const close = useCallback(() => {
     if (closed.current) return;
     closed.current = true;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     router.back();
   }, []);
-  useEffect(() => {
-    if (session.status === 'authenticated') close();
-  }, [session.status, close]);
+  useFocusEffect(
+    useCallback(() => {
+      if (session.status === 'authenticated') close();
+    }, [session.status, close]),
+  );
 
   // Conta recém-criada que pediu o código por e-mail: abre direto na etapa do código.
   useFocusEffect(

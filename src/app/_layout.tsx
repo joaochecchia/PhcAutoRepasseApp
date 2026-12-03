@@ -86,6 +86,7 @@ const MODAL_ROUTES = new Set([
   'cadastro',
   'redefinir-senha',
   'minha-conta/excluir',
+  'minha-conta/email',
   'admin/usuarios/novo',
   'anunciar',
 ]);
@@ -160,6 +161,7 @@ function Navigation() {
           <Stack.Screen name="redefinir-senha" options={{ presentation: 'modal', title: 'Senha', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="minha-conta/index" options={{ title: 'Minha conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="minha-conta/excluir" options={{ presentation: 'modal', title: 'Excluir conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+          <Stack.Screen name="minha-conta/email" options={{ presentation: 'modal', title: 'E-mail', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="avisos" options={{ title: 'Avisos', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="notificacoes" options={{ title: 'Notificações', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="fila-espera" options={{ title: 'Fila de espera', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
