@@ -8,7 +8,6 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountApi, draftFromProfile, type AccountDraft } from '@/api/account';
-import { apiOrigin } from '@/api/client';
 import { AddressFields, PersonFields, validateAccount } from '@/components/account-fields';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -16,7 +15,7 @@ import { Notice } from '@/components/notice';
 import { ProfilePhotoPicker } from '@/components/profile-photo';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
-import { accountQueryKey, useAccount } from '@/hooks/use-account';
+import { accountQueryKey, refreshAccountPhoto, useAccount, useAccountPhotoUri } from '@/hooks/use-account';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 
@@ -35,7 +34,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
   const values = edited ?? (account.data ? draftFromProfile(account.data) : null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
-  const [photoRevision, setPhotoRevision] = useState(() => Date.now());
+  const photoUri = useAccountPhotoUri();
   const scroll = useRef<ScrollViewInstance>(null);
 
   const save = useMutation({
@@ -51,7 +50,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
   const photo = useMutation({
     mutationFn: (file: Parameters<typeof accountApi.uploadPhoto>[1]) => accountApi.uploadPhoto(usuarioId!, file),
     onSuccess: () => {
-      setPhotoRevision(Date.now());
+      refreshAccountPhoto(queryClient, usuarioId!);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     },
   });
@@ -127,7 +126,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
 
         <ProfilePhotoPicker
           file={null}
-          currentUri={`${apiOrigin}/api/v1/perfis/${usuarioId}/foto?v=${photoRevision}`}
+          currentUri={photoUri}
           onChange={(file) => file && photo.mutate(file)}
           hint={photo.isPending ? 'Enviando a foto…' : 'Ela aparece nos seus anúncios e conversas.'}
         />

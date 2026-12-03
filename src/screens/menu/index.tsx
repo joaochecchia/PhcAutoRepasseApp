@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import {
   Activity,
@@ -28,6 +29,7 @@ import {
   ScanSearch,
   type LucideIcon,
 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,7 +44,7 @@ import { Button } from '@/components/button';
 import { showDialog } from '@/components/dialog';
 import { Skeleton } from '@/components/skeleton';
 import { company, formatPhone } from '@/data/company';
-import { useAccount } from '@/hooks/use-account';
+import { useAccount, useAccountPhotoUri } from '@/hooks/use-account';
 import { useNoticesSummary } from '@/hooks/use-notices';
 import { useOpenReports } from '@/hooks/use-open-reports';
 import { usePhotosInReview } from '@/hooks/use-photos-in-review';
@@ -268,6 +270,9 @@ function AccountCard({ user }: { user: SessionUser }) {
   const profile = useAccount();
   const name = profile.data?.razaoSocial || profile.data?.nome;
   const initial = name?.trim().charAt(0).toLocaleUpperCase('pt-BR') ?? '';
+  // Sem foto o servidor responde 404: fica a inicial, que também aparece enquanto a foto carrega.
+  const photoUri = useAccountPhotoUri();
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   return (
     <Pressable
       onPress={() => router.push('/minha-conta')}
@@ -279,6 +284,15 @@ function AccountCard({ user }: { user: SessionUser }) {
         <AppText variant="title" color="onRed">
           {initial}
         </AppText>
+        {photoUri && failedPhoto !== photoUri ? (
+          <Image
+            source={{ uri: photoUri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            onError={() => setFailedPhoto(photoUri)}
+          />
+        ) : null}
       </View>
       <View style={styles.flex}>
         {profile.isPending ? (
@@ -410,7 +424,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl, gap: space.lg },
   flex: { flex: 1 },
   account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   badge: { paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
   group: { gap: space.sm, marginTop: space.sm },
   groupTitle: { paddingHorizontal: space.xs },
