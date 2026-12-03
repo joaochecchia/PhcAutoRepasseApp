@@ -76,6 +76,7 @@ import { conditionLabels, formatCents, formatCount, formatKm, formatLocation, fo
 import { radius, space, touch } from '@/theme';
 import { BlockSellerLink } from '@/components/block-seller';
 import { PurchaseCard } from './purchase-card';
+import { SemFipeInfo } from '@/components/sem-fipe';
 
 /** Ficha técnica por tipo, como no site. Número de série e registro marítimo identificam o bem e ficam fora. */
 const technicalFields: [key: string, label: string, suffix?: string][] = [
@@ -270,7 +271,11 @@ export function VehicleDetail({ id }: { id: string }) {
                   onOpenStore={openStore}
                 />
                 <QuickFacts detail={detail} />
-                <FipeBlock detail={detail} signedIn={signedIn} />
+                {detail.motivoSemFipe ? (
+                  <SemFipeInfo motivo={detail.motivoSemFipe} />
+                ) : (
+                  <FipeBlock detail={detail} signedIn={signedIn} />
+                )}
 
                 <View style={styles.block}>
                   <AppText variant="title">Ficha técnica</AppText>

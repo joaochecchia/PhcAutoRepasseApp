@@ -80,7 +80,8 @@ export function adPayload(
     precoCentavos: values.tipoPreco === "FIXO" ? Math.round(price * 100) : null,
     aceitaTroca: optionalBoolean("aceitaTroca"),
     publicarAgora: values.publicarAgora === "true",
-    fipeReferenciaId,
+    fipeReferenciaId: values.motivoSemFipe ? null : fipeReferenciaId,
+    motivoSemFipe: values.motivoSemFipe || null,
     contato: {
       whatsapp: values.contatoWhatsapp === "true",
       ligacao: values.contatoLigacao === "true",

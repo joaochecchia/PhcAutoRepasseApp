@@ -15,6 +15,7 @@ export function adToDraft(ad: AdForEdit): { draft: Draft; motors: Motors } {
     fabricante: ad.fabricante || "",
     modelo: ad.modelo || "",
     versao: ad.versao || "",
+    motivoSemFipe: ad.motivoSemFipe || "",
     anoFabricacao: ad.anoFabricacao == null ? "" : String(ad.anoFabricacao),
     anoModelo: ad.anoModelo == null ? "" : String(ad.anoModelo),
     cor: ad.cor || "",
@@ -84,6 +85,7 @@ const patchFields = [
   "tipoPreco",
   "precoCentavos",
   "aceitaTroca",
+  "motivoSemFipe",
 ] as const;
 const detailBlocks: Record<string, string> = {
   CARRO: "carro",

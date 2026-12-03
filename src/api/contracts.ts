@@ -45,7 +45,14 @@ export type SearchAd = {
   vendidoEm?: string | null;
   /** Selo da promoção no ar que cobre o anúncio (ou o lote dele). */
   promocao?: PromotionSeal | null;
+  /** Veículo fora da tabela FIPE (clássico anterior à tabela ou importado), aprovado na análise da PHC. */
+  motivoSemFipe?: MotivoSemFipe | null;
 };
+
+/** Por que o veículo não tem referência FIPE. */
+export type MotivoSemFipe = 'CLASSICO' | 'IMPORTADO';
+/** Análise do anúncio fora da FIPE: PENDENTE e REVISAO = em análise. */
+export type SituacaoAnaliseSemFipe = 'PENDENTE' | 'REVISAO' | 'APROVADA' | 'RECUSADA';
 
 export type PromotionSeal = { titulo: string; destaque: string };
 export type PromotionConditionType =
@@ -123,6 +130,7 @@ export type AdDetail = {
   fipeBloqueada?: boolean;
   selo?: 'NENHUM' | 'PHC' | 'VERIFICADO' | null;
   loteId?: string | null;
+  motivoSemFipe?: MotivoSemFipe | null;
 };
 
 /**

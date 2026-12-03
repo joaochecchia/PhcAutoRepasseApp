@@ -30,6 +30,14 @@ import { adPatch, adToDraft, type Motors } from './edit-draft';
 import { EditMedia } from './edit-media';
 import { EditPhotos } from './edit-photos';
 import { StatusPill } from './my-ad-card';
+import {
+  AnaliseSemFipeAviso,
+  SemFipeMotivo,
+  SemFipeNota,
+  SemFipeToggle,
+  motivoInicial,
+  semFipeProblem,
+} from '@/components/sem-fipe';
 
 /** Rota /meus-anuncios/[id]: carrega o anúncio para edição. */
 export function EditAdScreen() {
@@ -139,6 +147,8 @@ function EditForm({ ad }: { ad: AdForEdit }) {
   });
 
   const catalog = useQuery({ queryKey: ['ad-catalog'], queryFn: ({ signal }) => announceApi.catalog(signal) });
+  // Veículo fora da tabela FIPE: marca, modelo, versão e ano à mão; publicar passa pela análise.
+  const semFipe = Boolean(fipeType && values.motivoSemFipe);
   const suggest = (key: string) => suggestionsFor(catalog.data, tipo, values.fabricante, key);
 
   const fipeChange = fipe?.id === initialFipe?.id ? {} : fipe ? { fipeReferenciaId: fipe.id } : { removerFipe: true };
@@ -147,12 +157,22 @@ function EditForm({ ad }: { ad: AdForEdit }) {
 
   const save = useMutation({
     mutationFn: () => myAdsApi.update(ad.id, patch),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       cache.invalidateQueries({ queryKey: ['my-ads'] });
       cache.invalidateQueries({ queryKey: ['ad-quota'] });
       cache.invalidateQueries({ queryKey: ['ad', ad.id] });
       cache.removeQueries({ queryKey: ['ad-edit', ad.id] });
+      // Fora da FIPE, pedir para publicar (ou mudar o veículo publicado) manda o anúncio para a análise.
+      const wantsPublished = values.publicarAgora === 'true';
+      if (semFipe && wantsPublished && saved?.status === 'RASCUNHO') {
+        showDialog({
+          title: 'Enviado para análise',
+          message: 'Veículos fora da tabela FIPE são conferidos antes de aparecer no site e no app. Você recebe um aviso quando ele for publicado.',
+          actions: [{ label: 'Entendi', onPress: leave }],
+        });
+        return;
+      }
       leave();
     },
     onError: (reason) => setError(reason.message),
@@ -188,7 +208,8 @@ function EditForm({ ad }: { ad: AdForEdit }) {
     setValues((prev) => {
       if (prev[key] === value) return prev;
       const next: Draft = { ...prev, [key]: value };
-      if (key === 'fabricante') Object.assign(next, { modelo: '', versao: '', anoModelo: fipeType ? '' : prev.anoModelo });
+      if (key === 'fabricante' && !prev.motivoSemFipe)
+        Object.assign(next, { modelo: '', versao: '', anoModelo: fipeType ? '' : prev.anoModelo });
       if (key === 'anoModelo' && fipeType && choosing) Object.assign(next, { modelo: '', versao: '' });
       if (key === 'contatoNaoDivulgar' && value === 'true') Object.assign(next, { contatoWhatsapp: 'false', contatoLigacao: 'false' });
       if ((key === 'contatoWhatsapp' || key === 'contatoLigacao') && value === 'true') next.contatoNaoDivulgar = 'false';
@@ -259,6 +280,10 @@ function EditForm({ ad }: { ad: AdForEdit }) {
     ];
     for (const item of base) {
       const problem = check(item);
+      if (problem) return problem;
+    }
+    if (semFipe) {
+      const problem = semFipeProblem(values, catalog.data?.inicioTabelaFipe);
       if (problem) return problem;
     }
     const fabrication = Number(values.anoFabricacao);
@@ -353,7 +378,7 @@ function EditForm({ ad }: { ad: AdForEdit }) {
           </AppText>
           <AppText variant="title">{ad.titulo}</AppText>
           <View style={styles.introRow}>
-            <StatusPill status={ad.status} />
+            <StatusPill status={ad.status} analiseSemFipe={ad.analiseSemFipe?.situacao} />
             {ad.status === 'PUBLICADO' ? (
               <Button
                 label="Ver na vitrine"
@@ -383,7 +408,45 @@ function EditForm({ ad }: { ad: AdForEdit }) {
         </Section>
 
         <Section title="Veículo" note="O tipo do veículo não muda depois de criado. Para trocar, crie um novo anúncio.">
-          {fipeType ? (
+          {ad.analiseSemFipe ? (
+            <AnaliseSemFipeAviso analise={ad.analiseSemFipe} publicado={ad.status === 'PUBLICADO'} />
+          ) : null}
+          {fipeType && !choosing ? (
+            <SemFipeToggle
+              tipoVeiculo={tipo}
+              inicio={catalog.data?.inicioTabelaFipe}
+              active={semFipe}
+              onChange={(active) => {
+                if (!active) {
+                  // Abre a escolha na FIPE; "Manter veículo atual" volta para este modo, com o que foi digitado.
+                  setChoosing({ values, fipe: null });
+                  setValues((prev) => ({ ...prev, motivoSemFipe: '' }));
+                  return;
+                }
+                setFipe(null);
+                setFipeNotice('');
+                setValues((prev) => ({
+                  ...prev,
+                  motivoSemFipe: motivoInicial(tipo, prev.anoModelo || '', catalog.data?.inicioTabelaFipe),
+                }));
+              }}
+            />
+          ) : null}
+          {semFipe ? (
+            <>
+              <SemFipeMotivo
+                tipoVeiculo={tipo}
+                inicio={catalog.data?.inicioTabelaFipe}
+                value={values.motivoSemFipe}
+                onChange={(motivo) => change('motivoSemFipe', motivo)}
+              />
+              {field({ key: 'fabricante', label: 'Marca / fabricante', required: true, maxLength: 100 })}
+              {field({ key: 'modelo', label: 'Modelo', required: true, maxLength: 250 })}
+              {field({ key: 'versao', label: 'Versão', required: true, maxLength: 250 })}
+              {field({ key: 'anoModelo', label: 'Ano do modelo', required: true, kind: 'number' })}
+              <SemFipeNota />
+            </>
+          ) : fipeType ? (
             choosing ? (
               <>
                 <FipeSelector

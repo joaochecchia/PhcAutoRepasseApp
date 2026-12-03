@@ -1,6 +1,7 @@
 import { Layers, MoreHorizontal } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import type { SituacaoAnaliseSemFipe } from '@/api/contracts';
 import type { AdStatus, MyAd } from '@/api/my-ads';
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
@@ -27,13 +28,29 @@ const statusTone: Record<AdStatus, { bg: keyof Colors; border: keyof Colors; tex
   ARQUIVADO: { bg: 'subtle', border: 'border', text: 'muted' },
 };
 
-export function StatusPill({ status }: { status: AdStatus }) {
+/**
+ * Rascunho de veículo fora da FIPE esperando a análise ("Em análise") ou recusado nela ("Não aprovado"); nos demais
+ * casos, a situação do anúncio.
+ */
+export function myAdStatusLabel(status: AdStatus, analiseSemFipe?: SituacaoAnaliseSemFipe | null) {
+  if (status === 'RASCUNHO' && (analiseSemFipe === 'PENDENTE' || analiseSemFipe === 'REVISAO')) return 'Em análise';
+  if (status === 'RASCUNHO' && analiseSemFipe === 'RECUSADA') return 'Não aprovado';
+  return statusLabels[status];
+}
+
+export function StatusPill({ status, analiseSemFipe }: { status: AdStatus; analiseSemFipe?: SituacaoAnaliseSemFipe | null }) {
   const { colors } = useTheme();
-  const tone = statusTone[status];
+  const label = myAdStatusLabel(status, analiseSemFipe);
+  const tone =
+    label === 'Não aprovado'
+      ? ({ bg: 'redTint', border: 'redBorder', text: 'red' } as const)
+      : label === 'Em análise'
+        ? ({ bg: 'subtle', border: 'border', text: 'text' } as const)
+        : statusTone[status];
   return (
     <View style={[styles.status, { backgroundColor: colors[tone.bg], borderColor: colors[tone.border] }]}>
       <AppText variant="label" color={tone.text} style={styles.statusText}>
-        {statusLabels[status]}
+        {label}
       </AppText>
     </View>
   );
@@ -58,7 +75,7 @@ export function MyAdCard({ ad, busy, onPress, onActions }: Props) {
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${ad.fabricante} ${ad.modelo}, ${price}, ${statusLabels[ad.status]}`}
+      accessibilityLabel={`${ad.fabricante} ${ad.modelo}, ${price}, ${myAdStatusLabel(ad.status, ad.analiseSemFipe)}`}
       accessibilityHint="Abre a edição do anúncio"
       scaleTo={0.98}
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -90,7 +107,7 @@ export function MyAdCard({ ad, busy, onPress, onActions }: Props) {
           {[years, formatLocation(ad.cidade, ad.uf)].filter(Boolean).join(' • ')}
         </AppText>
         <View style={styles.footer}>
-          <StatusPill status={ad.status} />
+          <StatusPill status={ad.status} analiseSemFipe={ad.analiseSemFipe} />
           <Pressable
             onPress={onActions}
             disabled={busy}

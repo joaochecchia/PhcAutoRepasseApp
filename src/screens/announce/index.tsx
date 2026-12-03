@@ -88,6 +88,13 @@ import { AdField, suggestionsFor } from "./ad-fields";
 import { AdvertiserReview } from "./advertiser-review";
 import { FipeSelector } from "./fipe-selector";
 import {
+  SemFipeMotivo,
+  SemFipeNota,
+  SemFipeToggle,
+  motivoInicial,
+  semFipeProblem,
+} from "@/components/sem-fipe";
+import {
   addressFields,
   fieldsByType,
   fipeTypes,
@@ -137,6 +144,12 @@ const modelYearField: Field = {
   label: "Ano do modelo",
   required: true,
   kind: "number",
+};
+const versionField: Field = {
+  key: "versao",
+  label: "Versão",
+  required: true,
+  maxLength: 250,
 };
 const fabricationYearField: Field = {
   key: "anoFabricacao",
@@ -328,6 +341,7 @@ function AnnounceForm({
   );
   const [error, setError] = useState("");
   const [created, setCreated] = useState<string | null>(null);
+  const [createdInReview, setCreatedInReview] = useState(false);
   const [warning, setWarning] = useState("");
   const [createdVideoNote, setCreatedVideoNote] = useState("");
   const [reference, setReference] = useState<FipeReference | null>(
@@ -507,10 +521,14 @@ function AnnounceForm({
     enabled: signedIn && !!fipeType,
   });
   const zeroKm = values.condicao === "ZERO_KM";
-  // Sem FIPE para o tipo, ou com a FIPE fora do ar, marca, modelo e ano são digitados na etapa 1.
-  const manualVehicle = !fipeType || (!edition.data && !edition.isPending);
+  // Veículo fora da tabela FIPE (clássico ou importado): marca, modelo, versão e ano à mão e análise antes de publicar.
+  // Lote não aceita esse modo.
+  const semFipe = Boolean(fipeType && !asLot && values.motivoSemFipe);
+  // Sem FIPE para o tipo, com a FIPE fora do ar ou fora da tabela, marca, modelo e ano são digitados na etapa 1.
+  const manualVehicle =
+    !fipeType || semFipe || (!edition.data && !edition.isPending);
   // Zero km com FIPE: a cotação não tem ano, então o ano do modelo é pedido nos dados principais.
-  const modelYearInMain = Boolean(fipeType && edition.data && zeroKm);
+  const modelYearInMain = Boolean(fipeType && edition.data && zeroKm && !semFipe);
   const electric =
     (tipo === "CARRO" || tipo === "CAMINHONETE") &&
     (values[`${tipo}.combustivel`] || "")
@@ -563,7 +581,7 @@ function AnnounceForm({
       }
       optionalTotal={optionalKeys.length}
       priceDefined={asLot || values.tipoPreco === "FIXO"}
-      fipeLinked={fipeType ? Boolean(reference) : null}
+      fipeLinked={fipeType && !semFipe ? Boolean(reference) : null}
       compact={compact}
     />
   );
@@ -574,6 +592,7 @@ function AnnounceForm({
       const common = adPayload(
         {
           ...values,
+          motivoSemFipe: semFipe ? values.motivoSemFipe : "",
           publicarAgora:
             quota.data?.podePublicar === false ? "false" : values.publicarAgora,
         },
@@ -666,7 +685,7 @@ function AnnounceForm({
           videoNote,
         };
       }
-      const result = await sendOnce(
+      const result = await sendOnce<{ id: string; status?: string }>(
         () => announceApi.create(common, photos, setProgress),
         (fresh) => (fresh[0] ? { id: fresh[0].id } : null),
       );
@@ -685,10 +704,17 @@ function AnnounceForm({
         } catch (reason) {
           warnings.push(`Laudo: ${message(reason)}`);
         }
-      return { id: result.id, warning: warnings.join(" "), videoNote };
+      return {
+        id: result.id,
+        warning: warnings.join(" "),
+        videoNote,
+        // Fora da FIPE e fora da equipe: nasce em rascunho e vai para a análise.
+        inReview: semFipe && common.publicarAgora && result.status === "RASCUNHO",
+      };
     },
-    onSuccess: ({ id, warning: resultWarning, videoNote }) => {
+    onSuccess: ({ id, warning: resultWarning, videoNote, inReview }) => {
       if (session.status === "authenticated") discardDraft(session.user.usuarioId);
+      setCreatedInReview(Boolean(inReview));
       setCreated(id);
       setWarning(resultWarning);
       setCreatedVideoNote(videoNote);
@@ -727,7 +753,8 @@ function AnnounceForm({
       )
     )
       setExisting([]);
-    if (key === "tipoVeiculo" || key === "fabricante") {
+    // Fora da FIPE os campos são independentes: trocar a marca não apaga modelo, versão e ano.
+    if (key === "tipoVeiculo" || (key === "fabricante" && !values.motivoSemFipe)) {
       setValues((current) => ({
         ...current,
         [key]: value,
@@ -735,6 +762,7 @@ function AnnounceForm({
         modelo: "",
         versao: "",
         anoModelo: "",
+        ...(key === "tipoVeiculo" ? { motivoSemFipe: "" } : {}),
       }));
     }
   }
@@ -1028,10 +1056,15 @@ function AnnounceForm({
       if (manualVehicle) {
         checkField(brandField);
         checkField(modelField);
+        if (semFipe) checkField(versionField);
         if (checkField(modelYearField)) {
           const model = Number(values.anoModelo);
           if (model < 1900 || model > nextYear)
             fail("anoModelo", "ano do modelo", `Use um ano entre 1900 e ${nextYear}.`);
+          else if (semFipe) {
+            const problem = semFipeProblem(values, catalog.data?.inicioTabelaFipe);
+            if (problem) fail("anoModelo", "ano do modelo", problem);
+          }
         }
       } else if (edition.data) {
         if (!values.fabricante?.trim() || !values.modelo?.trim())
@@ -1590,7 +1623,47 @@ function AnnounceForm({
         {index === 1 ? (
           <View style={styles.section}>
             {fipeStatus}
-            {fipeType && edition.data ? (
+            {fipeType && !asLot ? (
+              <SemFipeToggle
+                tipoVeiculo={tipo}
+                inicio={catalog.data?.inicioTabelaFipe}
+                active={semFipe}
+                onChange={(active) => {
+                  setExisting([]);
+                  if (!active) {
+                    // De volta à tabela: modelo e versão vêm da escolha na FIPE.
+                    setValues((current) => ({
+                      ...current,
+                      motivoSemFipe: "",
+                      modelo: "",
+                      versao: "",
+                    }));
+                    return;
+                  }
+                  setReference(null);
+                  setFipeNotice("");
+                  setValues((current) => ({
+                    ...current,
+                    motivoSemFipe: motivoInicial(tipo, current.anoModelo || "", catalog.data?.inicioTabelaFipe),
+                  }));
+                }}
+              />
+            ) : null}
+            {semFipe ? (
+              <View style={styles.section}>
+                <SemFipeMotivo
+                  tipoVeiculo={tipo}
+                  inicio={catalog.data?.inicioTabelaFipe}
+                  value={values.motivoSemFipe}
+                  onChange={(motivo) => update("motivoSemFipe", motivo)}
+                />
+                {field(brandField)}
+                {field(modelField)}
+                {field(versionField)}
+                {field(modelYearField)}
+                <SemFipeNota />
+              </View>
+            ) : fipeType && edition.data ? (
               <FipeSelector
                 key={tipo}
                 linkOnly
@@ -2217,8 +2290,14 @@ function AnnounceForm({
         style={[styles.root, styles.success, { backgroundColor: colors.bg }]}
       >
         <AppText variant="display">
-          {asLot ? "Lote criado" : "Anúncio criado"}
+          {asLot ? "Lote criado" : createdInReview ? "Anúncio em análise" : "Anúncio criado"}
         </AppText>
+        {createdInReview ? (
+          <AppText color="muted">
+            Veículos fora da tabela FIPE são conferidos antes de aparecer no
+            site e no app. Você recebe um aviso quando ele for publicado.
+          </AppText>
+        ) : null}
         <AppText color="muted">
           {asLot
             ? "Os carros do lote foram salvos na PHC Auto."

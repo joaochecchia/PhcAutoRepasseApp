@@ -1,6 +1,6 @@
 import type { UploadFile } from './announce';
 import { request, upload } from './client';
-import type { AdPhoto, MediaFile } from './contracts';
+import type { AdPhoto, MediaFile, MotivoSemFipe, SituacaoAnaliseSemFipe } from './contracts';
 
 export type AdStatus = 'RASCUNHO' | 'PUBLICADO' | 'PAUSADO' | 'RESERVADO' | 'VENDIDO' | 'ARQUIVADO';
 /** MeuAnuncioResponse do backend. */
@@ -24,6 +24,8 @@ export type MyAd = {
   atualizadoEm?: string;
   publicadoEm?: string | null;
   loteId?: string | null;
+  /** Análise do veículo fora da FIPE (rascunho em análise, aprovado ou recusado). */
+  analiseSemFipe?: SituacaoAnaliseSemFipe | null;
 };
 export type MyAdsPage = {
   anuncios: MyAd[];
@@ -128,6 +130,10 @@ export type AdForEdit = {
   loteId?: string | null;
   criadoEm: string;
   publicadoEm: string | null;
+  /** Veículo fora da tabela FIPE. */
+  motivoSemFipe?: MotivoSemFipe | null;
+  /** Análise do veículo fora da FIPE; o motivo só vem na recusa. */
+  analiseSemFipe?: { situacao: SituacaoAnaliseSemFipe; motivoRecusa: string | null } | null;
 };
 /** Foto vista pelo dono: todas, com a situação da moderação. */
 export type OwnPhoto = AdPhoto;
@@ -180,8 +186,9 @@ export const myAdsApi = {
     request<void>(ad(id), { method: 'PATCH', body: { publicarAgora }, auth: true }),
   forEdit: (id: string, signal?: AbortSignal) => request<AdForEdit>(`${ad(id)}/edicao`, { auth: true, signal }),
   /** PATCH parcial: campos ausentes ficam como estão no servidor. */
+  /** Devolve o anúncio salvo: um veículo fora da FIPE pode voltar a rascunho para a análise. */
   update: (id: string, changes: Record<string, unknown>) =>
-    request<void>(ad(id), { method: 'PATCH', body: changes, auth: true, timeoutMs: 30_000 }),
+    request<{ status?: AdStatus } | undefined>(ad(id), { method: 'PATCH', body: changes, auth: true, timeoutMs: 30_000 }),
   remove: (id: string) => request<void>(ad(id), { method: 'DELETE', auth: true }),
   /** Tira da vitrine com o motivo do questionário; motivos de venda marcam como vendido. */
   retire: (id: string, motivo: RetireReason) =>

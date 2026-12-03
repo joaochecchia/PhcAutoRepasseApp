@@ -30,6 +30,8 @@ export type Catalog = {
   direcoesCaminhao: string[];
   tiposFreioCaminhao: string[];
   implementosCaminhao: string[];
+  /** Primeiro ano-modelo da tabela FIPE por tipo: clássico sem FIPE só abaixo dele. */
+  inicioTabelaFipe?: Record<string, number>;
 };
 export type FipeOption = {
   codigo: string;
@@ -195,7 +197,7 @@ export const announceApi = {
     photos: { file: UploadFile; alt: string }[],
     onProgress?: UploadProgress,
   ) =>
-    submitMultipart<{ id: string }>(
+    submitMultipart<{ id: string; status?: string }>(
       "/anuncios",
       "anuncio",
       payload,

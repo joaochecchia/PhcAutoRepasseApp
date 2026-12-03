@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/skeleton';
 import { useTheme } from '@/hooks/use-theme';
 import { formatKm, formatLocation, formatPrice, formatYears, humanize, isBelowFipe } from '@/utils/format';
 import { radius, space } from '@/theme';
+import { SemFipeSelo } from '@/components/sem-fipe';
 
 type Props = {
   ad: SearchAd;
@@ -131,7 +132,7 @@ export function VehicleCard({ ad, layout = 'tile', width, openLot = true }: Prop
           </AppText>
           {!sold ? (
             <View style={styles.rowFooter}>
-              {below ? <FipeTag /> : <View />}
+              {below ? <FipeTag /> : ad.motivoSemFipe ? <SemFipeSelo motivo={ad.motivoSemFipe} /> : <View />}
               <FavoriteButton ad={ad} size={34} />
             </View>
           ) : null}
@@ -173,7 +174,7 @@ export function VehicleCard({ ad, layout = 'tile', width, openLot = true }: Prop
           <AppText variant="price" color={sold ? 'muted' : 'text'}>
             {formatPrice(ad.tipoPreco, ad.precoCentavos)}
           </AppText>
-          {below ? <FipeTag /> : null}
+          {below ? <FipeTag /> : ad.motivoSemFipe ? <SemFipeSelo motivo={ad.motivoSemFipe} /> : null}
         </View>
         <AppText variant="caption" color="muted" numberOfLines={1}>
           {[years, km, formatLocation(ad.cidade, ad.uf)].filter(Boolean).join(' • ')}
