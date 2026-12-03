@@ -16,17 +16,25 @@ export type DialogAction = {
 
 type DialogOptions = { title: string; message?: string; actions?: DialogAction[] };
 
-let present: ((options: DialogOptions) => void) | null = null;
+/** Hosts montados, do mais antigo ao mais novo. O último é o da tela no topo. */
+const presenters: ((options: DialogOptions) => void)[] = [];
+
+/** Tempo para o iOS confirmar que o diálogo apareceu (onShow). */
+const SHOW_TIMEOUT = 1500;
 
 /**
  * Substitui o Alert nativo, que no Android sai branco e ignora o tema escolhido no app.
  * Uso igual ao Alert: showDialog({ title, message, actions }). Sem actions, mostra só "Entendi".
  */
 export function showDialog(options: DialogOptions) {
-  present?.(options);
+  presenters.at(-1)?.(options);
 }
 
-/** Fica uma vez na raiz, dentro do AppThemeProvider. */
+/**
+ * Um fica na raiz, dentro do AppThemeProvider. No iOS, cada tela aberta como folha (modal) monta o seu: o Modal do
+ * React Native se apresenta a partir da tela onde está, e o da raiz não abre enquanto uma folha está na frente
+ * (o toque parecia não fazer nada). showDialog usa sempre o host montado por último.
+ */
 export function DialogHost() {
   const { colors } = useTheme();
   const [dialog, setDialog] = useState<DialogOptions | null>(null);
@@ -35,11 +43,25 @@ export function DialogHost() {
   // os toques (o app parece congelado). O fechamento espera o onShow.
   const shown = useRef(false);
   const pendingClose = useRef<{ action?: DialogAction } | null>(null);
+  const watchdog = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    present = setDialog;
+    const present = (options: DialogOptions) => {
+      setDialog(options);
+      if (Platform.OS !== 'ios' || shown.current) return;
+      // Se o iOS não confirmar a abertura, o diálogo não está na tela: solta o estado para o próximo poder abrir.
+      if (watchdog.current) clearTimeout(watchdog.current);
+      watchdog.current = setTimeout(() => {
+        watchdog.current = null;
+        if (shown.current) return;
+        pendingClose.current = null;
+        setDialog(null);
+      }, SHOW_TIMEOUT);
+    };
+    presenters.push(present);
     return () => {
-      present = null;
+      presenters.splice(presenters.indexOf(present), 1);
+      if (watchdog.current) clearTimeout(watchdog.current);
     };
   }, []);
 
@@ -52,6 +74,8 @@ export function DialogHost() {
 
   function onShow() {
     shown.current = true;
+    if (watchdog.current) clearTimeout(watchdog.current);
+    watchdog.current = null;
     const queued = pendingClose.current;
     pendingClose.current = null;
     if (queued) finish(queued.action);

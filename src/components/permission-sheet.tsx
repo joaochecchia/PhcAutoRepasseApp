@@ -23,13 +23,15 @@ export type PermissionSheetOptions = {
 
 type Answer = 'primary' | 'secondary' | 'unshown';
 
-let present: ((options: PermissionSheetOptions) => Promise<Answer>) | null = null;
+/** Hosts montados, do mais antigo ao mais novo. O último é o da tela no topo. */
+const presenters: ((options: PermissionSheetOptions) => Promise<Answer>)[] = [];
 
 /**
  * Mostra a folha e devolve 'primary' ou 'secondary' conforme o botão. Devolve 'unshown' quando o iOS não conseguiu
  * apresentar a folha; quem chama segue sem ela, em vez de deixar a pessoa sem resposta.
  */
 export function showPermissionSheet(options: PermissionSheetOptions): Promise<Answer> {
+  const present = presenters.at(-1);
   return present ? present(options) : Promise.resolve('unshown');
 }
 
@@ -37,8 +39,9 @@ export function showPermissionSheet(options: PermissionSheetOptions): Promise<An
 const SHOW_TIMEOUT = 1500;
 
 /**
- * Folha no rodapé que explica uma permissão antes do pedido do sistema. Fica uma vez na raiz, dentro do
- * AppThemeProvider.
+ * Folha no rodapé que explica uma permissão antes do pedido do sistema. Uma fica na raiz, dentro do
+ * AppThemeProvider; no iOS, cada tela aberta como folha (modal) monta a sua, porque o Modal da raiz não abre por
+ * cima de uma folha. showPermissionSheet usa sempre a montada por último.
  *
  * Cuidados do iOS, onde um Modal transparente que não fecha vira uma camada invisível que engole os toques:
  * - a folha já nasce visível e quem anima é o próprio Modal (fade), sem depender de animação em JS;
@@ -78,7 +81,7 @@ export function PermissionSheetHost() {
   });
 
   useEffect(() => {
-    present = (options) =>
+    const present = (options: PermissionSheetOptions) =>
       new Promise<Answer>((resolve) => {
         resolver.current?.('unshown');
         resolver.current = resolve;
@@ -90,8 +93,9 @@ export function PermissionSheetHost() {
         if (watchdog.current) clearTimeout(watchdog.current);
         watchdog.current = setTimeout(giveUp, SHOW_TIMEOUT);
       });
+    presenters.push(present);
     return () => {
-      present = null;
+      presenters.splice(presenters.indexOf(present), 1);
     };
   }, []);
 

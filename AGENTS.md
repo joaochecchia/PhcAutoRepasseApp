@@ -79,6 +79,16 @@ Carregue a skill antes de escrever código da área dela.
 
 A origem e a licença das skills de terceiros estão em `.claude/skills/README.md`.
 
+## Modal no iOS (bug recorrente)
+
+Já travou o app no iOS mais de uma vez: a última foi o "Está tudo certo, continuar" do Anunciar, que não fazia nada quando havia rascunho salvo (corrigido em 03/12/2026). No Android não acontece, então o bug passa despercebido.
+
+- **A causa:** o `Modal` do React Native se apresenta a partir da tela onde está montado. Se ele está na raiz e uma tela com `presentation: 'modal'` (ou qualquer tela aberta por cima dela) está na frente, o iOS recusa sem dar erro. O modal não aparece, o estado fica "aberto" e os toques seguintes não fazem nada.
+- **Como já está resolvido:** `DialogHost` e `PermissionSheetHost` ficam na raiz e também em cada tela que abre como folha no iOS, pelo `screenLayout` do `Stack` em `src/app/_layout.tsx`. `showDialog` e `showPermissionSheet` usam o host montado por último. Mantenha `MODAL_ROUTES` igual às rotas com `presentation: 'modal'`.
+- **Ao criar um diálogo, uma folha ou um overlay global novo com `Modal`:** siga o mesmo modelo (host por tela em folha e pilha de hosts), ou monte o `Modal` dentro da própria tela, nunca só na raiz.
+- **Outros cuidados que já estão no código:** só feche depois do `onShow`, porque fechar durante a abertura deixa uma camada invisível que engole os toques. Se o `onShow` não chegar, desista após um tempo limite. Só abra galeria, câmera ou compartilhar depois do `onDismiss`, senão o iOS descarta a tela nativa.
+- **Para testar:** no iPhone, abra o diálogo ou a folha a partir de uma tela em folha (Anunciar, Comprar, Entrar, Criar conta) e também da tela aberta por cima dela (ex.: Anunciar › Corrigir meus dados).
+
 ## Como rodar e testar
 
 O backend local sobe pelo Docker Compose do repositório do site:

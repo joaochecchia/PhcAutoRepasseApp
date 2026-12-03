@@ -114,6 +114,19 @@ function Navigation() {
       <View style={[styles.root, { backgroundColor: colors.bg }]}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
+          // No iOS, o diálogo e a folha de permissão da raiz não abrem por cima de uma folha (modal): cada tela que
+          // abre como folha monta os seus. A tela fica sempre no mesmo lugar da árvore para não remontar.
+          screenLayout={({ navigation, route, children }) => (
+            <>
+              {children}
+              {Platform.OS === 'ios' && opensAsModal(navigation.getState().routes, route) ? (
+                <>
+                  <DialogHost />
+                  <PermissionSheetHost />
+                </>
+              ) : null}
+            </>
+          )}
           screenOptions={({ navigation, route }) => ({
             contentStyle: { backgroundColor: colors.bg },
             headerTintColor: colors.red,
