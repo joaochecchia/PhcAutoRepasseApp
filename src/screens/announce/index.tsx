@@ -46,7 +46,7 @@ import {
   type FipeReference,
   type UploadFile,
 } from "@/api/announce";
-import { isUploadInterrupted } from "@/api/client";
+import { ApiError, isUploadInterrupted } from "@/api/client";
 import { secureStorage } from "@/api/secure-storage";
 import { myAdsApi } from "@/api/my-ads";
 import { AdQualityTips } from "@/components/ad-quality-tips";
@@ -60,7 +60,9 @@ import { useSession } from "@/hooks/use-session";
 import { useFipeConditionSync } from "@/hooks/use-fipe-condition-sync";
 import type { PlateSuggestion } from "@/api/plates";
 import { PlateField } from "@/components/plate-field";
+import { SegmentedControl } from "@/components/segmented-control";
 import { PlatePrefillCard, plateSuggestionValues, plateVehicleTypes } from "./plate-prefill";
+import { VehicleTypeGrid } from "./vehicle-type-grid";
 import { cleanMasked, displayMasked, maskInput } from "@/utils/masks";
 import { useTheme } from "@/hooks/use-theme";
 import { motion, radius, space, touch } from "@/theme";
@@ -84,7 +86,13 @@ import {
   videoSentMessage,
   videoTrimNotice,
 } from "@/utils/video-notice";
-import { AdField, suggestionsFor } from "./ad-fields";
+import {
+  AdField,
+  closedChoicesFor,
+  inChoices,
+  optionKey,
+  suggestionsFor,
+} from "./ad-fields";
 import { AdvertiserReview } from "./advertiser-review";
 import { FipeSelector } from "./fipe-selector";
 import {
@@ -99,7 +107,6 @@ import {
   fieldsByType,
   fipeTypes,
   motorFields,
-  vehicleTypes,
   type Field,
 } from "./fields";
 import {
@@ -193,6 +200,30 @@ const descriptionField: Field = {
   maxLength: 10000,
   multiline: true,
 };
+const publicIdField: Field = {
+  key: "identificadorPublico",
+  label: "Referência pública",
+  maxLength: 80,
+};
+const brakeField: Field = {
+  key: "tipoFreio",
+  label: "Tipo de freio",
+  maxLength: 60,
+};
+const tradeField: Field = {
+  key: "aceitaTroca",
+  label: "Aceita troca?",
+  kind: "boolean",
+};
+/** Blocos de dados específicos no contrato da API; no formulário, viram o prefixo "TIPO.". */
+const detailBlocks = new Set([
+  "carro",
+  "moto",
+  "caminhao",
+  "caminhonete",
+  "barco",
+  "linhaAmarela",
+]);
 const platePattern = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/i;
 const initial: Draft = {
   tipoVeiculo: "CARRO",
@@ -340,6 +371,8 @@ function AnnounceForm({
     () => draft?.report ?? null,
   );
   const [error, setError] = useState("");
+  /** Campos que o servidor recusou ao criar, com a mensagem dele; cada um some quando o campo é editado. */
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [created, setCreated] = useState<string | null>(null);
   const [createdInReview, setCreatedInReview] = useState(false);
   const [warning, setWarning] = useState("");
@@ -720,11 +753,36 @@ function AnnounceForm({
       setCreatedVideoNote(videoNote);
       setError("");
     },
-    onError: (reason) => setError(message(reason)),
+    onError: (reason) => {
+      const found = serverFieldErrors(reason);
+      // O primeiro campo recusado na ordem do formulário: a pessoa corrige e segue pelas etapas seguintes.
+      const first = stageFields.flat().find((item) => item.key in found);
+      if (!first) {
+        setError(message(reason));
+        return;
+      }
+      setServerErrors(found);
+      const target = stageOf(first.key);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      reveal([target]);
+      goTo(target);
+      showSummary(message(reason));
+      scrollToField(first.key);
+    },
   });
 
+  /** Tira o erro do servidor de um campo assim que a pessoa mexe nele. */
+  function clearServerError(key: string) {
+    setServerErrors((current) => {
+      if (!(key in current)) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }
   function update(key: string, value: string) {
     setError("");
+    clearServerError(key);
     setValues((current) => ({
       ...current,
       [key]: value,
@@ -841,6 +899,7 @@ function AnnounceForm({
             values.fabricante,
             item.key,
           )}
+          closed={Boolean(closedChoicesFor(catalog.data, tipo, item.key))}
           onChange={update}
           inline={item.kind === "boolean"}
           {...fieldProps(key)}
@@ -850,6 +909,8 @@ function AnnounceForm({
   }
   function editLotUnit(index: number, patch: Partial<LotUnit>) {
     setError("");
+    for (const name of Object.keys(patch))
+      clearServerError(`lote.${lotUnits[index]?.key}.${name}`);
     setLotUnits((current) =>
       current.map((row, i) => (i === index ? { ...row, ...patch } : row)),
     );
@@ -999,6 +1060,104 @@ function AnnounceForm({
       );
     setError("");
   }
+  const own = (item: Field, prefix = "") => ({
+    key: `${prefix}${item.key}`,
+    name: shortName(item.label),
+  });
+  /** Campos de cada etapa, na ordem da tela: leva o erro devolvido pelo servidor à etapa e ao campo certos. */
+  const stageFields: { key: string; name: string }[][] = [
+    plateItem ? [own(plateItem, `${tipo}.`)] : [],
+    [
+      brandField,
+      modelField,
+      ...(semFipe ? [versionField] : []),
+      ...(modelYearInMain ? [] : [modelYearField]),
+    ].map((item) => own(item)),
+    [
+      ...[
+        fabricationYearField,
+        ...(modelYearInMain ? [modelYearField] : []),
+        colorField,
+      ].map((item) => own(item)),
+      ...requiredMain.map((item) => own(item, `${tipo}.`)),
+    ],
+    [
+      own(auctionField),
+      own(accidentField),
+      ...requiredDocuments.map((item) => own(item, `${tipo}.`)),
+    ],
+    addressFields
+      .filter((item) => item.required)
+      .map((item) => own(item, "endereco.")),
+    [],
+    [
+      own(titleField),
+      own(priceField),
+      ...lotUnits.flatMap((unit, index) =>
+        ["cor", "placa", "quilometragem"].map((name) => ({
+          key: `lote.${unit.key}.${name}`,
+          name: `${name} do carro ${index + 1}`,
+        })),
+      ),
+    ],
+    [
+      ...(semFipe ? [] : [own(versionField)]),
+      own(publicIdField),
+      own(brakeField),
+      ...optionalTechnical.map((item) => own(item, `${tipo}.`)),
+      ...addressFields
+        .filter((item) => !item.required)
+        .map((item) => own(item, "endereco.")),
+      own(descriptionField),
+      own(tradeField),
+    ],
+    [],
+  ];
+  const stageOf = (key: string) =>
+    stageFields.findIndex((list) => list.some((item) => item.key === key));
+  /** Caminho do contrato da API ("carro.cambio", "anuncio.unidades[0].placa") → chave do formulário. */
+  function formKey(path: string) {
+    const parts = path.replace(/^anuncio\./, "").split(".");
+    const unit = /^unidades\[(\d+)\]$/.exec(parts[0]);
+    if (unit) {
+      const row = lotUnits[Number(unit[1])];
+      return row && parts[1] ? `lote.${row.key}.${parts[1]}` : null;
+    }
+    if (detailBlocks.has(parts[0])) return `${tipo}.${parts.slice(1).join(".")}`;
+    if (parts[0] === "precoCentavos") return "precoReais";
+    return parts.join(".");
+  }
+  /**
+   * Erros do servidor que apontam um campo do formulário: pela lista `erros` da validação ou pela mensagem
+   * "Campo: o que corrigir" (ex.: "Carroceria: escolha uma das opções da lista sugerida.").
+   */
+  function serverFieldErrors(reason: unknown) {
+    const found: Record<string, string> = {};
+    const capital = (text: string) =>
+      text.charAt(0).toLocaleUpperCase("pt-BR") + text.slice(1);
+    const body =
+      reason instanceof ApiError && reason.body && typeof reason.body === "object"
+        ? (reason.body as Record<string, unknown>)
+        : null;
+    const list = body?.erros ?? body?.errors;
+    if (list && typeof list === "object")
+      for (const [path, text] of Object.entries(list)) {
+        const key = typeof text === "string" && text ? formKey(path) : null;
+        if (key && stageOf(key) >= 0) found[key] = capital(text);
+      }
+    if (Object.keys(found).length) return found;
+    const match = /^([^:]{2,40}):\s*(.+)$/.exec(message(reason));
+    if (match) {
+      const label = optionKey(match[1]);
+      // O backend chama de "direção" o campo que o formulário rotula "Tipo de direção".
+      const alias = label === "direcao" ? `${tipo}.tipoDirecao` : null;
+      const item = stageFields
+        .flat()
+        .find((entry) => entry.key === alias || optionKey(entry.name) === label);
+      if (item) found[item.key] = capital(match[2]);
+    }
+    return found;
+  }
   /** Regras de formato de uma etapa, campo a campo. As regras de negócio ficam no backend. */
   function validate(current: number): StageCheck {
     const check = emptyCheck();
@@ -1043,6 +1202,12 @@ function AnnounceForm({
           name,
           `Use até ${item.maxLength.toLocaleString("pt-BR")} caracteres.`,
         );
+        return false;
+      }
+      // Carroceria, câmbio, tração, direção e freio: o servidor só aceita uma opção da lista.
+      const options = closedChoicesFor(catalog.data, tipo, item.key);
+      if (options && !inChoices(options, raw)) {
+        fail(key, name, "Escolha uma das opções da lista.");
         return false;
       }
       return true;
@@ -1180,6 +1345,8 @@ function AnnounceForm({
       }
     }
     if (current === 7) {
+      checkField(publicIdField);
+      checkField(brakeField);
       for (const item of optionalTechnical) checkField(item, `${tipo}.`);
       checkField(descriptionField);
       if (tipo === "BARCO")
@@ -1195,6 +1362,9 @@ function AnnounceForm({
     }
     if (current === 8 && asLot && lotUnits.length + existing.length < 2)
       check.general.push("O lote precisa ter ao menos 2 carros.");
+    for (const item of stageFields[current])
+      if (serverErrors[item.key])
+        fail(item.key, item.name, serverErrors[item.key]);
     return check;
   }
   // Recalculadas a cada mudança: trocar a condição ou o tipo muda o que cada etapa exige.
@@ -1538,11 +1708,57 @@ function AnnounceForm({
       <>
         {index === 0 ? (
           <View style={styles.section}>
+            {/* Tipo e condição primeiro: são eles que dizem se há placa (zero km, barco e máquina não têm). */}
+            <AppText variant="heading">O que você vai anunciar?</AppText>
+            {profile.isError ? (
+              <Notice
+                tone="error"
+                message="Não foi possível carregar os dados da sua conta."
+                actionLabel="Tentar de novo"
+                actionLoading={profile.isFetching}
+                onAction={() => profile.refetch()}
+              />
+            ) : null}
+            <VehicleTypeGrid
+              value={tipo}
+              onChange={(value) => update("tipoVeiculo", value)}
+            />
+            {profile.data?.tipoPessoa === "PJ" && tipo === "CARRO" ? (
+              <View style={styles.field}>
+                <AppText variant="heading">Quantidade</AppText>
+                <SegmentedControl
+                  label="Quantidade"
+                  value={lotMode ? "lote" : "um"}
+                  options={[
+                    { value: "um", label: "Um veículo" },
+                    { value: "lote", label: "Lote de carros" },
+                  ]}
+                  onChange={(value) => {
+                    setLotMode(value === "lote");
+                    if (value === "lote") update("tipoPreco", "FIXO");
+                  }}
+                />
+              </View>
+            ) : null}
+            <View style={styles.field}>
+              <AppText variant="heading">Condição</AppText>
+              <SegmentedControl
+                label="Condição"
+                value={values.condicao}
+                options={[
+                  { value: "ZERO_KM", label: "Zero km" },
+                  { value: "USADO", label: "Seminovo" },
+                  { value: "REPASSE", label: "Repasse" },
+                ]}
+                onChange={(value) => update("condicao", value)}
+              />
+            </View>
             {plateItem ? (
               <PlatePrefillCard
                 plateField={
                   <View ref={anchor(`${tipo}.placa`)}>
                     <PlateField
+                      compact
                       value={values[`${tipo}.placa`] || ""}
                       onChangeText={(value) => update(`${tipo}.placa`, value)}
                       {...fieldProps(`${tipo}.placa`)}
@@ -1555,66 +1771,16 @@ function AnnounceForm({
                 onClear={clearPlateSuggestion}
                 onManual={advance}
               />
-            ) : null}
-            <AppText variant="heading">O que você vai anunciar?</AppText>
-            {profile.isError ? (
+            ) : (
               <Notice
-                tone="error"
-                message="Não foi possível carregar os dados da sua conta."
-                actionLabel="Tentar de novo"
-                actionLoading={profile.isFetching}
-                onAction={() => profile.refetch()}
+                message={
+                  zeroKm && plateVehicleTypes.includes(tipo)
+                    ? "Zero km não tem placa: marca, modelo e ano vêm na próxima etapa."
+                    : "Sem placa para consultar: marca, modelo e ano vêm na próxima etapa."
+                }
               />
-            ) : null}
-            {choice("tipoVeiculo", vehicleTypes)}
-            {profile.data?.tipoPessoa === "PJ" && tipo === "CARRO" ? (
-              <View style={styles.section}>
-                <AppText variant="heading">Quantidade</AppText>
-                <View style={styles.choices}>
-                  {[
-                    { lot: false, label: "Um veículo" },
-                    { lot: true, label: "Lote de carros" },
-                  ].map((item) => {
-                    const selected = lotMode === item.lot;
-                    return (
-                      <Pressable
-                        key={item.label}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={item.label}
-                        onPress={() => {
-                          setLotMode(item.lot);
-                          if (item.lot) update("tipoPreco", "FIXO");
-                        }}
-                        style={[
-                          styles.chip,
-                          {
-                            borderColor: selected ? colors.red : colors.border,
-                            backgroundColor: selected
-                              ? colors.redTint
-                              : colors.surface,
-                          },
-                        ]}
-                      >
-                        <AppText
-                          variant="label"
-                          color={selected ? "red" : "text"}
-                        >
-                          {item.label}
-                        </AppText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            ) : null}
-            <AppText variant="heading">Condição</AppText>
-            {choice("condicao", [
-              { value: "ZERO_KM", label: "Zero km" },
-              { value: "USADO", label: "Seminovo" },
-              { value: "REPASSE", label: "Repasse" },
-            ])}
-            <AppText color="muted">
+            )}
+            <AppText variant="caption" color="muted">
               Você pode voltar e mudar estas escolhas durante o preenchimento.
             </AppText>
             {fipeStatus}
@@ -1966,23 +2132,15 @@ function AnnounceForm({
               preenchê-los.
             </AppText>
             {qualityTips(false)}
-            {field({ key: "versao", label: "Versão", maxLength: 250 })}
-            {field({
-              key: "identificadorPublico",
-              label: "Referência pública",
-              maxLength: 80,
-            })}
-            {field({ key: "tipoFreio", label: "Tipo de freio", maxLength: 60 })}
+            {field({ ...versionField, required: false })}
+            {field(publicIdField)}
+            {field(brakeField)}
             {optionalTechnical.map((item) => field(item, `${tipo}.`))}
             {addressFields
               .filter((item) => !item.required)
               .map((item) => field(item, "endereco."))}
             {field(descriptionField)}
-            {field({
-              key: "aceitaTroca",
-              label: "Aceita troca?",
-              kind: "boolean",
-            })}
+            {field(tradeField)}
             {tipo === "BARCO" ? (
               <View style={styles.section}>
                 <AppText variant="heading">Motores do barco</AppText>
@@ -2535,14 +2693,6 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: space.sm,
-  },
-  choices: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  chip: {
-    minHeight: touch,
-    borderWidth: 1,
-    paddingHorizontal: space.md,
-    justifyContent: "center",
-    borderRadius: radius.pill,
   },
   suggestion: {
     minHeight: touch,

@@ -1,14 +1,28 @@
 import { useMutation } from '@tanstack/react-query';
-import { ScanSearch } from 'lucide-react-native';
+import { CircleCheck, PencilLine, ScanSearch } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
+import { ApiError } from '@/api/client';
 import { normalizePlate, platesApi, type PlateSuggestion } from '@/api/plates';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
+
+const unavailableMessage = 'Não foi possível buscar o veículo pela placa. Preencha os dados manualmente.';
+
+/**
+ * Fornecedor da placa fora do ar, erro do servidor, demora ou sem conexão: uma frase só, sem "tente de novo".
+ * Placa não encontrada, placa inválida e limite do dia mantêm a mensagem do servidor, que diz o que fazer.
+ */
+function lookupMessage(error: Error) {
+  return error instanceof ApiError && (error.status === null || error.status >= 500)
+    ? unavailableMessage
+    : error.message;
+}
 
 /** Tipos de anúncio com placa (os que têm o campo "Placa completa"); barco e linha amarela não têm. */
 export const plateVehicleTypes = ['CARRO', 'MOTO', 'CAMINHAO', 'CAMINHONETE'];
@@ -43,69 +57,90 @@ export function plateSuggestionValues(suggestion: PlateSuggestion, tipo: string)
   return filled;
 }
 
+/** "Honda Civic · 2021 · Prata": o que a placa revelou, numa linha. */
+function vehicleSummary(applied: PlateSuggestion) {
+  const name = [applied.fabricante, applied.modelo].filter(Boolean).join(' ');
+  const year =
+    applied.anoFabricacao && applied.anoModelo && applied.anoFabricacao !== applied.anoModelo
+      ? `${applied.anoFabricacao}/${applied.anoModelo}`
+      : applied.anoModelo ?? applied.anoFabricacao;
+  return [name, year, applied.cor].filter(Boolean).join(' · ');
+}
+
 /**
- * Início do cadastro: a placa (obrigatória) e o botão que preenche o formulário com o que a consulta devolve. A base
- * pode errar, então "Preencher manualmente" segue sem a consulta e tudo continua editável. O preenchimento não conta
- * no limite mensal da consulta por placa (só tem um teto diário contra abuso).
+ * Placa do veículo, logo depois do tipo e da condição. Dois caminhos lado a lado: buscar os dados pela placa ou
+ * preencher à mão. Quando a busca acha o veículo, ele aparece logo abaixo da placa para a pessoa reconhecer o carro
+ * antes de seguir. A base pode errar, então tudo continua editável. O preenchimento não conta no limite mensal da
+ * consulta por placa (só tem um teto diário contra abuso).
  */
 export function PlatePrefillCard({ plateField, plate, applied, onSuggestion, onClear, onManual }: {
-  /** Campo "Placa completa" do formulário (AdField), já ligado ao valor e à validação. */
+  /** Campo "Placa completa" do formulário (PlateField compacto), já ligado ao valor e à validação. */
   plateField: ReactNode;
   plate: string;
   applied: PlateSuggestion | null;
   onSuggestion: (suggestion: PlateSuggestion) => void;
   onClear: () => void;
+  /** Segue para a próxima etapa sem buscar; a placa continua obrigatória. */
   onManual: () => void;
 }) {
   const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const lookup = useMutation({ mutationFn: platesApi.suggestion, onSuccess: onSuggestion });
   const normalized = normalizePlate(plate);
+  const summary = applied ? vehicleSummary(applied) : '';
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.red }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.head}>
-        <View style={[styles.icon, { backgroundColor: colors.redTint }]}>
-          <ScanSearch size={20} color={colors.red} />
-        </View>
-        <View style={styles.flex}>
-          <AppText variant="heading" accessibilityRole="header">
-            Comece pela placa
-          </AppText>
-          <AppText variant="caption" color="muted">
-            Buscamos marca, modelo, versão, anos, cor, combustível, câmbio e a FIPE. Depois é só conferir.
-          </AppText>
-        </View>
+        <AppText variant="heading" accessibilityRole="header">
+          Placa do veículo
+        </AppText>
+        <AppText variant="caption" color="muted">
+          Pela placa, preenchemos marca, modelo, anos, cor e FIPE.
+        </AppText>
       </View>
       {plateField}
-      <Button
-        label={applied ? 'Buscar de novo' : 'Buscar dados pela placa'}
-        icon={<ScanSearch size={18} color={colors.onRed} />}
-        loading={lookup.isPending}
-        disabled={!normalized}
-        onPress={() => lookup.mutate(normalized)}
-      />
-      {lookup.isError ? <Notice tone="error" message={lookup.error.message} /> : null}
       {applied ? (
-        <Notice
-          tone="success"
-          title="Dados preenchidos pela placa"
-          message={[
-            'Confira cada campo nas próximas etapas: a base pode ter erros, e você pode mudar qualquer informação.',
-            applied.fipeProvavel && applied.versoesPossiveis.length
-              ? `A versão é provável. Outras possíveis: ${applied.versoesPossiveis.join(' · ')}.`
-              : '',
-            applied.fipe ? '' : 'A FIPE não foi vinculada automaticamente: escolha marca, ano e modelo na próxima etapa.',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          actionLabel="Limpar e preencher manualmente"
-          onAction={onClear}
+        <Animated.View
+          entering={reduceMotion ? undefined : FadeInDown.duration(240)}
+          accessible
+          accessibilityLabel={`Veículo encontrado: ${summary || 'dados preenchidos'}`}
+          style={[styles.found, { backgroundColor: colors.dealTint, borderColor: colors.dealBorder }]}>
+          <CircleCheck size={22} color={colors.deal} />
+          <View style={styles.flex}>
+            <AppText variant="bodyStrong">{summary || 'Dados preenchidos pela placa'}</AppText>
+            <AppText variant="caption" color="muted">
+              {[
+                'Confira cada campo nas próximas etapas.',
+                applied.fipeProvavel && applied.versoesPossiveis.length
+                  ? `Versão provável; outras possíveis: ${applied.versoesPossiveis.join(' · ')}.`
+                  : '',
+                applied.fipe ? '' : 'A FIPE é escolhida na próxima etapa.',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </AppText>
+          </View>
+        </Animated.View>
+      ) : null}
+      {lookup.isError ? <Notice tone="error" message={lookupMessage(lookup.error)} /> : null}
+      <View style={styles.actions}>
+        <Button
+          label={applied ? 'Buscar de novo' : 'Buscar dados pela placa'}
+          variant={applied ? 'secondary' : 'primary'}
+          icon={<ScanSearch size={18} color={applied ? colors.text : colors.onRed} />}
+          loading={lookup.isPending}
+          disabled={!normalized}
+          onPress={() => lookup.mutate(normalized)}
         />
-      ) : (
-        <Button label="Preencher tudo manualmente" variant="ghost" onPress={onManual} />
-      )}
-      <AppText variant="caption" color="muted">
-        Zero km sem placa, barco ou máquina? Escolha o tipo e a condição abaixo. A consulta não mostra dados do
-        proprietário.
+        <Button
+          label={applied ? 'Limpar e preencher manualmente' : 'Preencher manualmente'}
+          variant={applied ? 'ghost' : 'secondary'}
+          icon={applied ? undefined : <PencilLine size={18} color={colors.text} />}
+          onPress={applied ? onClear : onManual}
+        />
+      </View>
+      <AppText variant="caption" color="muted" style={styles.center}>
+        A consulta não mostra dados do proprietário.
       </AppText>
     </View>
   );
@@ -113,7 +148,16 @@ export function PlatePrefillCard({ plateField, plate, applied, onSuggestion, onC
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  card: { padding: space.lg, borderRadius: radius.lg, borderWidth: 2, gap: space.md },
-  head: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  card: { padding: space.lg, borderRadius: radius.lg, borderWidth: 1, gap: space.md },
+  head: { gap: space.xs },
+  actions: { gap: space.sm },
+  found: {
+    flexDirection: 'row',
+    gap: space.md,
+    alignItems: 'flex-start',
+    padding: space.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+  },
+  center: { textAlign: 'center' },
 });

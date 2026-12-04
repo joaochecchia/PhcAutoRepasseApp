@@ -69,7 +69,7 @@ const badge = StyleSheet.create({
  * Campo de placa com cara de placa Mercosul (faixa azul com "BRASIL" e bandeira, fundo branco, letras grandes),
  * igual ao do site. Guarda só letras e números, em maiúsculas (ABC1D23). Fica branco também no tema escuro.
  */
-export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubmitEditing, label = 'Placa do veículo' }: {
+export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubmitEditing, label = 'Placa do veículo', compact = false }: {
   value: string;
   onChangeText: (value: string) => void;
   error?: string | null;
@@ -77,6 +77,8 @@ export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubm
   onBlur?: (event: NativeSyntheticEvent<TargetedEvent>) => void;
   onSubmitEditing?: () => void;
   label?: string;
+  /** Placa mais baixa, para caber numa tela com outras escolhas (etapa inicial do Anunciar). */
+  compact?: boolean;
 }) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -88,7 +90,7 @@ export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubm
           { borderColor: error ? colors.red : '#1b1b1d' },
           focused && { shadowColor: colors.red, shadowOpacity: 0.35, shadowRadius: 8, elevation: 6 },
         ]}>
-        <View style={styles.band}>
+        <View style={[styles.band, compact && styles.bandCompact]}>
           <AppText style={styles.country}>BRASIL</AppText>
           <View style={styles.flag}>
             <BrazilFlag />
@@ -117,7 +119,7 @@ export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubm
             }}
             accessibilityLabel={label}
             accessibilityHint="Letras e números da placa, como ABC1D23"
-            style={styles.input}
+            style={[styles.input, compact && styles.inputCompact]}
           />
         </View>
       </View>
@@ -141,6 +143,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     shadowOffset: { width: 0, height: 4 },
   },
+  bandCompact: { height: 22 },
   band: { height: 30, backgroundColor: '#1f3c94', alignItems: 'center', justifyContent: 'center' },
   country: { color: '#fff', fontFamily: fonts.heading, fontSize: 14, letterSpacing: 4 },
   flag: { position: 'absolute', right: 10 },
@@ -155,5 +158,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 0,
   },
+  inputCompact: { height: 52, fontSize: 32 },
   error: { alignSelf: 'stretch', textAlign: 'center' },
 });

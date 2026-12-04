@@ -61,6 +61,38 @@ export function suggestionsFor(
   return map[key] || [];
 }
 
+/** Campos que o backend só aceita com uma opção do catálogo (DefaultAnunciosFacade.opcao). */
+const closedKeys = new Set([
+  "carroceria",
+  "cambio",
+  "tracao",
+  "tipoDirecao",
+  "tipoFreio",
+]);
+
+/** Mesma comparação do backend (CatalogoReferenciaVeicular.chave): sem acento, pontuação, espaço nem caixa. */
+export function optionKey(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toLowerCase();
+}
+
+/** Opções aceitas pelo campo de lista fechada, ou null quando o campo é livre ou o catálogo não chegou. */
+export function closedChoicesFor(
+  catalog: Catalog | undefined,
+  tipo: VehicleType,
+  key: string,
+): string[] | null {
+  if (!closedKeys.has(key)) return null;
+  const options = suggestionsFor(catalog, tipo, "", key);
+  return options.length ? options : null;
+}
+
+export const inChoices = (options: string[], value: string) =>
+  options.some((option) => optionKey(option) === optionKey(value));
+
 /**
  * Campo do formulário de anúncio: Sim/Não em pílulas, ou texto com máscara e sugestões do catálogo.
  * `values[key]` guarda o valor limpo (sem pontos), `onChange` recebe o mesmo formato.
@@ -77,11 +109,14 @@ export function AdField({
   onFocus,
   onBlur,
   inline = false,
+  closed = false,
 }: {
   item: Field;
   prefix?: string;
   values: Record<string, string>;
   suggestions?: string[];
+  /** Só vale uma das sugestões (carroceria, câmbio, tração, direção, freio). */
+  closed?: boolean;
   onChange: (key: string, value: string) => void;
   error?: string;
   onFocus?: () => void;
@@ -118,7 +153,7 @@ export function AdField({
         ) : null}
       </View>
     );
-  const filtered = suggestions.filter(
+  const matching = suggestions.filter(
     (option) =>
       !current ||
       (option
@@ -126,6 +161,11 @@ export function AdField({
         .includes(current.toLocaleLowerCase("pt-BR")) &&
         option !== current),
   );
+  // Lista fechada com um valor fora dela: mostra todas as opções para a pessoa trocar com um toque.
+  const filtered =
+    closed && current && !matching.length && !inChoices(suggestions, current)
+      ? suggestions
+      : matching;
   const mask = item.mask;
   return (
     <View style={styles.field}>
