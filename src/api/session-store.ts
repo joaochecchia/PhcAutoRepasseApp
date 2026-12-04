@@ -22,7 +22,8 @@ export type AppTokens = {
   dispositivo?: string | null;
 };
 export type SessionState =
-  | { status: 'loading' }
+  /** restoring: há sessão guardada no aparelho e a renovação está em andamento (o app já pode abrir na home). */
+  | { status: 'loading'; restoring?: boolean }
   | { status: 'anonymous' }
   | { status: 'authenticated'; user: SessionUser };
 
@@ -66,6 +67,10 @@ export const sessionStore = {
     await secureStorage.set(KEYS.user, JSON.stringify(user));
     if (tokens.dispositivo) await secureStorage.set(KEYS.device, tokens.dispositivo);
     emit({ status: 'authenticated', user });
+  },
+  /** Sessão guardada encontrada ao abrir o app: a renovação vai decidir; até lá, a navegação trata como logado. */
+  markRestoring() {
+    if (state.status === 'loading') emit({ status: 'loading', restoring: true });
   },
   /** Sem rede ao abrir o app: mostra a pessoa como logada e renova quando a conexão voltar. */
   restoreOffline(user: SessionUser) {

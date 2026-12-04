@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { router, usePathname, type Href } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { useAnimatedReaction } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -114,9 +114,10 @@ export function PushNotifications() {
 }
 
 /**
- * Na primeira abertura, depois da animação da logo, convida a ativar as notificações com o diálogo do app. O pedido
- * do sistema só aparece se a pessoa tocar em "Ativar" (no iOS ele só pode aparecer uma vez). Aparece uma vez por
- * aparelho, e nunca onde o push não funciona ou já está ativado.
+ * Na primeira abertura com a conta, depois da animação da logo (ou logo depois de entrar), convida a ativar as
+ * notificações com o diálogo do app. Sem sessão a primeira tela é o login, e o convite esperaria por cima dele: só
+ * aparece com a sessão aberta. O pedido do sistema só aparece se a pessoa tocar em "Ativar" (no iOS ele só pode
+ * aparecer uma vez). Aparece uma vez por aparelho, e nunca onde o push não funciona ou já está ativado.
  */
 function FirstRunInvite() {
   const intro = useIntroProgress();
@@ -145,12 +146,22 @@ function FirstRunInvite() {
     })().catch(() => undefined);
   };
 
+  const signedIn = useSession().status === 'authenticated';
+  const [introDone, setIntroDone] = useState(false);
   useAnimatedReaction(
     () => intro.get() >= 1,
     (done, previous) => {
-      if (done && !previous) scheduleOnRN(invite);
+      if (done && !previous) scheduleOnRN(setIntroDone, true);
     },
   );
+  useEffect(() => {
+    if (!introDone || !signedIn) return;
+    // Depois de entrar, deixa a troca do login para a home terminar antes do diálogo.
+    const timer = setTimeout(invite, 600);
+    return () => clearTimeout(timer);
+    // invite só depende de refs e do mutate estável; rodar de novo a cada render não muda nada.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [introDone, signedIn]);
   return null;
 }
 

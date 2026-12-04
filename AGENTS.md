@@ -126,6 +126,8 @@ Depois abra a tela no Expo Go ou emulador, em claro e escuro, e confira os estad
 
 Resolvido em 10/11/2026 com o **modo app** do backend (cabeçalho `X-PHC-Cliente: app`, tokens no corpo, sessão deslizante de 90 dias, Google com código de uso único e PKCE). Detalhes e limites na skill `phc-app-api`.
 
+**O app exige conta (04/12/2026).** Sem sessão, a primeira tela é o login (`/entrar`), que também é a vitrine da marca: foto do `hero.jpg` em movimento lento no topo e o formulário numa folha por cima. Em `src/app/_layout.tsx`, as rotas da conta ficam em `Stack.Protected` com `redirectTo="/entrar"`; só `entrar`, `auth`, `cadastro` e `redefinir-senha` ficam de fora (o cadastro com a Apple termina numa etapa própria já com a sessão aberta, e a troca de senha encerra a sessão e ainda mostra a confirmação). A navegação só monta depois de ler o armazenamento seguro (`restoring` em `session-store.ts`), então a home não pisca para quem cai no login. Sair da conta ou a sessão cair leva ao login sozinho; os `router.push('/entrar')` que restam nas telas só servem para quem chega a elas sem sessão. No backend a restrição de visitante do site continua desligada para o app (`ANUNCIOS_VISITANTE_RESTRINGIR_APP=false`), porque as versões já publicadas não exigem login.
+
 ## Pontos em aberto
 
 Decisões que ainda precisam do usuário. Não as presuma resolvidas.

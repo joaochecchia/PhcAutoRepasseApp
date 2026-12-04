@@ -52,19 +52,34 @@ export default function RootLayout() {
           <SessionProvider>
             <FavoritesProvider>
               <IntroProvider>
-                <Navigation />
-                <ChatConnection />
-                <PushNotifications />
-                <InAppNoticeHost />
-                <DialogHost />
-                <PermissionSheetHost />
-                <SplashOverlay ready />
+                <AppShell />
               </IntroProvider>
             </FavoritesProvider>
           </SessionProvider>
         </AppThemeProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * Só monta a navegação depois de saber se há sessão guardada no aparelho (leitura do armazenamento seguro, poucos
+ * milissegundos). Até lá a splash nativa continua na tela, então a home nunca pisca para quem vai cair no login.
+ * Com sessão guardada, a home abre enquanto a renovação termina; se o servidor recusar, a navegação vai para o login.
+ */
+function AppShell() {
+  const session = useSession();
+  if (session.status === 'loading' && !session.restoring) return null;
+  return (
+    <>
+      <Navigation signedIn={session.status !== 'anonymous'} />
+      <ChatConnection />
+      <PushNotifications />
+      <InAppNoticeHost />
+      <DialogHost />
+      <PermissionSheetHost />
+      <SplashOverlay ready />
+    </>
   );
 }
 
@@ -82,7 +97,6 @@ function ChatConnection() {
 const MODAL_ROUTES = new Set([
   'comprar/[id]',
   'denunciar',
-  'entrar',
   'cadastro',
   'redefinir-senha',
   'minha-conta/excluir',
@@ -103,7 +117,13 @@ function opensAsModal(routes: readonly { key: string; name: string }[], route: {
   return below.some((item) => MODAL_ROUTES.has(item.name));
 }
 
-function Navigation() {
+/**
+ * O app exige conta (decisão de 04/12/2026): sem sessão, tudo o que está em Stack.Protected vira um redirecionamento
+ * para /entrar, que é a primeira tela. Entrar, a volta do Google, o cadastro e a senha ficam fora da proteção: o
+ * cadastro com a Apple termina numa etapa própria já com a sessão aberta, e a troca de senha encerra a sessão e ainda
+ * mostra a confirmação. Sair da conta (ou a sessão cair) leva ao login sozinho.
+ */
+function Navigation({ signedIn }: { signedIn: boolean }) {
   const { colors, scheme } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   return (
@@ -140,60 +160,63 @@ function Navigation() {
               ? { headerLeft: () => <ModalBackButton onPress={() => navigation.goBack()} /> }
               : null),
           })}>
-          {/* Sem cabeçalho, mas com título: é o que o menu do voltar (toque longo) lista no lugar da rota. */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PHC Auto' }} />
-          <Stack.Screen name="anuncio/[id]" options={{ headerShown: false, title: 'Anúncio' }} />
-          <Stack.Screen name="lote/[id]" options={{ headerShown: false, title: 'Lote' }} />
-          <Stack.Screen name="privacidade" options={{ title: 'Privacidade', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="planos" options={{ title: 'Meu plano', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="comprar/[id]" options={{ presentation: 'modal', title: 'Comprar veículo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="minhas-compras/index" options={{ title: 'Minhas compras', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="minhas-compras/[id]" options={{ title: 'Compra', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="tabela-fipe" options={{ title: 'Tabela FIPE', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="consulta-placa" options={{ title: 'Consulta por placa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="patio" options={{ title: 'Pátio PHC Auto', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="lojistas" options={{ title: 'Lojistas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="loja/[slug]" options={{ title: 'Loja', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="denunciar" options={{ presentation: 'modal', title: 'Denunciar', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="entrar" options={{ presentation: 'modal', title: 'Entrar', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+          <Stack.Protected guard={signedIn} redirectTo="/entrar">
+            {/* Sem cabeçalho, mas com título: é o que o menu do voltar (toque longo) lista no lugar da rota. */}
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'PHC Auto', animation: 'fade' }} />
+            <Stack.Screen name="anuncio/[id]" options={{ headerShown: false, title: 'Anúncio' }} />
+            <Stack.Screen name="lote/[id]" options={{ headerShown: false, title: 'Lote' }} />
+            <Stack.Screen name="privacidade" options={{ title: 'Privacidade', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="planos" options={{ title: 'Meu plano', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="comprar/[id]" options={{ presentation: 'modal', title: 'Comprar veículo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="minhas-compras/index" options={{ title: 'Minhas compras', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="minhas-compras/[id]" options={{ title: 'Compra', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="tabela-fipe" options={{ title: 'Tabela FIPE', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="consulta-placa" options={{ title: 'Consulta por placa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="patio" options={{ title: 'Pátio PHC Auto', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="lojistas" options={{ title: 'Lojistas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="loja/[slug]" options={{ title: 'Loja', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="denunciar" options={{ presentation: 'modal', title: 'Denunciar', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="minha-conta/index" options={{ title: 'Minha conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="minha-conta/excluir" options={{ presentation: 'modal', title: 'Excluir conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="minha-conta/email" options={{ presentation: 'modal', title: 'E-mail', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="avisos" options={{ title: 'Avisos', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="notificacoes" options={{ title: 'Notificações', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="fila-espera" options={{ title: 'Fila de espera', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="meus-anuncios/index" options={{ title: 'Meus anúncios', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="meus-anuncios/[id]" options={{ title: 'Editar anúncio', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="meus-anuncios/lote/[id]" options={{ title: 'Editar lote', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="meus-anuncios/estatisticas" options={{ title: 'Estatísticas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="mensagens/index" options={{ title: 'Mensagens', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="mensagens/[id]" options={{ title: 'Conversa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/index" options={{ title: 'Painel administrativo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/observabilidade" options={{ title: 'Observabilidade', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/usuarios/index" options={{ title: 'Usuários', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/usuarios/[id]" options={{ title: 'Conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/usuarios/novo" options={{ presentation: 'modal', title: 'Novo usuário', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/limite" options={{ title: 'Limite de anúncios', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/impulsos" options={{ title: 'Impulsionados', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/promocoes" options={{ title: 'Promoções', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/banners/index" options={{ title: 'Banners', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/banners/[id]" options={{ title: 'Banner', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/denuncias" options={{ title: 'Denúncias', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/fotos" options={{ title: 'Fotos em revisão', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/conversas/index" options={{ title: 'Conversas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/conversas/[id]" options={{ title: 'Conversa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen
+              name="anunciar"
+              options={{
+                presentation: 'modal',
+                title: 'Anunciar veículo',
+                headerShadowVisible: false,
+                headerTitleStyle: { color: colors.text },
+              }}
+            />
+          </Stack.Protected>
+          {/* Primeira tela de quem não tem sessão: tela cheia, sem cabeçalho, entra e sai com esmaecimento. */}
+          <Stack.Screen name="entrar" options={{ headerShown: false, title: 'Entrar', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="auth" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="cadastro" options={{ presentation: 'modal', title: 'Criar conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
           <Stack.Screen name="redefinir-senha" options={{ presentation: 'modal', title: 'Senha', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="minha-conta/index" options={{ title: 'Minha conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="minha-conta/excluir" options={{ presentation: 'modal', title: 'Excluir conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="minha-conta/email" options={{ presentation: 'modal', title: 'E-mail', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="avisos" options={{ title: 'Avisos', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="notificacoes" options={{ title: 'Notificações', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="fila-espera" options={{ title: 'Fila de espera', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="meus-anuncios/index" options={{ title: 'Meus anúncios', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="meus-anuncios/[id]" options={{ title: 'Editar anúncio', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="meus-anuncios/lote/[id]" options={{ title: 'Editar lote', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="meus-anuncios/estatisticas" options={{ title: 'Estatísticas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="mensagens/index" options={{ title: 'Mensagens', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="mensagens/[id]" options={{ title: 'Conversa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/index" options={{ title: 'Painel administrativo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/observabilidade" options={{ title: 'Observabilidade', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/usuarios/index" options={{ title: 'Usuários', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/usuarios/[id]" options={{ title: 'Conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/usuarios/novo" options={{ presentation: 'modal', title: 'Novo usuário', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/limite" options={{ title: 'Limite de anúncios', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/impulsos" options={{ title: 'Impulsionados', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/promocoes" options={{ title: 'Promoções', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/banners/index" options={{ title: 'Banners', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/banners/[id]" options={{ title: 'Banner', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/denuncias" options={{ title: 'Denúncias', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/fotos" options={{ title: 'Fotos em revisão', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/conversas/index" options={{ title: 'Conversas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen name="admin/conversas/[id]" options={{ title: 'Conversa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
-          <Stack.Screen
-            name="anunciar"
-            options={{
-              presentation: 'modal',
-              title: 'Anunciar veículo',
-              headerShadowVisible: false,
-              headerTitleStyle: { color: colors.text },
-            }}
-          />
         </Stack>
       </View>
     </ThemeProvider>

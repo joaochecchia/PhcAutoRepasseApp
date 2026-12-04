@@ -57,6 +57,10 @@ Cinco itens: **Início · Buscar · Anunciar · Favoritos · Menu**.
 6. **Recomendados**: carrossel horizontal de cards, com contador e "Ver todos".
 7. **Pesquise por preço**: atalhos em pílulas vermelhas que abrem a busca já filtrada.
 
+## Login (primeira tela sem sessão)
+
+Desde 04/12/2026 o app exige conta, então o login é o "outdoor" da marca (`src/screens/login/billboard.tsx`): a foto `hero.jpg` ocupa cerca de 46% da altura com aproximação lenta de ida e volta, um rastro de luz vermelha atravessa a foto na altura da lanterna na entrada, e a frase da marca ("Seu próximo caminho começa aqui"), os números de `GET /anuncios/numeros` e os tipos de veículo sobem em sequência. Sobre a foto o texto é sempre branco, nos dois temas, com escurecimento por gradiente. O formulário fica numa folha de cantos arredondados que sobe por cima da foto. Com o teclado aberto ou no código de verificação, a foto encolhe para a faixa da marca. Com "reduzir movimento", a foto fica parada e tudo só esmaece. É a única foto de veículo do repositório: para variar o fundo, a fonte precisa ser própria ou licenciada.
+
 ## Card de veículo
 
 Foto com proporção fixa, marca e modelo, versão, preço em destaque, ano e cidade/UF, coração de favorito. Selos quando houver: abaixo da FIPE, vendido, lote, loja verificada. Compacto e fácil de comparar; sem card dentro de card.

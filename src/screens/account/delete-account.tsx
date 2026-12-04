@@ -63,18 +63,25 @@ export function DeleteAccount({ hasPassword }: { hasPassword: boolean }) {
       await discardAllDrafts();
       queryClient.clear();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.dismissAll();
+      // Sem sessão, a navegação já leva ao login; só fecha as folhas se ainda houver alguma.
+      if (router.canDismiss()) router.dismissAll();
       const outcome = deletionOutcome(result?.revogacaoApple);
-      showDialog({
-        title: outcome.title,
-        message: outcome.message,
-        actions: outcome.appleHelp
-          ? [
-              { label: 'Entendi', kind: 'cancel' },
-              { label: 'Ver como remover na Apple', onPress: () => WebBrowser.openBrowserAsync(APPLE_MANAGE_URL) },
-            ]
-          : undefined,
-      });
+      // Espera a troca para o login terminar: antes disso o host de diálogo desta folha ainda está montado e, no
+      // iOS, um Modal apresentado de uma folha que está saindo não aparece.
+      setTimeout(
+        () =>
+          showDialog({
+            title: outcome.title,
+            message: outcome.message,
+            actions: outcome.appleHelp
+              ? [
+                  { label: 'Entendi', kind: 'cancel' },
+                  { label: 'Ver como remover na Apple', onPress: () => WebBrowser.openBrowserAsync(APPLE_MANAGE_URL) },
+                ]
+              : undefined,
+          }),
+        700,
+      );
     },
     onError: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
   });

@@ -17,6 +17,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (active) await sessionStore.clear();
         return;
       }
+      if (active) sessionStore.markRestoring();
       try {
         await renewSession();
       } catch {
