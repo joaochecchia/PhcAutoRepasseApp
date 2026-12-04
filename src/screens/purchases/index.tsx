@@ -10,6 +10,7 @@ import { SupportWhatsApp } from '@/components/payment/support-whatsapp';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { formatDate, money } from '@/data/plans';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space, touch } from '@/theme';
@@ -21,6 +22,7 @@ export function PurchasesScreen() {
   const insets = useSafeAreaInsets();
   const session = useSession();
   const signedIn = session.status === 'authenticated';
+  const pull = usePullRefresh();
   const list = useQuery({
     queryKey: ['purchases'],
     queryFn: ({ signal }) => salesApi.purchases(signal),
@@ -62,7 +64,7 @@ export function PurchasesScreen() {
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
       data={list.data}
       keyExtractor={(item) => item.id}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.red} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => list.refetch())} tintColor={colors.red} />}
       ListEmptyComponent={
         <StateView
           icon={ShoppingBag}

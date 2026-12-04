@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { adminPhotoReviewApi, type PhotoApprovalResult, type PhotoInReview } from '@/api/admin';
+import { adminPhotoReviewApi, type PhotoApprovalResult, type PhotoInReview, type PhotosInReviewPage } from '@/api/admin';
 import { privateImageSource } from '@/api/client';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -15,6 +15,7 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space, touch } from '@/theme';
 
@@ -64,6 +65,7 @@ function PhotoReview() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [done, setDone] = useState<Outcome | null>(null);
+  const pull = usePullRefresh();
   const list = useInfiniteQuery({
     queryKey: [...reviewKey, 'lista'],
     queryFn: ({ pageParam, signal }) => adminPhotoReviewApi.list(pageParam, signal),
@@ -95,8 +97,8 @@ function PhotoReview() {
       }
       refreshControl={
         <RefreshControl
-          refreshing={list.isRefetching && !list.isFetchingNextPage}
-          onRefresh={() => void list.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.run(() => list.refetch())}
           tintColor={colors.red}
         />
       }
@@ -164,16 +166,30 @@ function PhotoCard({ photo, onDone }: { photo: PhotoInReview; onDone: (outcome: 
   const [erase, setErase] = useState(false);
   const trimmed = reason.trim();
 
-  const finish = (outcome: Outcome) => {
+  /** A foto decidida sai da fila na hora; a lista e o contador do painel se acertam em segundo plano. */
+  const finish = (outcome: Outcome, leaves = true) => {
     Haptics.notificationAsync(
       outcome.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning,
     );
     onDone(outcome);
+    if (leaves) {
+      queryClient.setQueryData<InfiniteData<PhotosInReviewPage>>([...reviewKey, 'lista'], (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            fotos: page.fotos.filter((item) => !(item.id === photo.id && item.origem === photo.origem)),
+            total: Math.max(0, page.total - 1),
+          })),
+        },
+      );
+    }
     void queryClient.invalidateQueries({ queryKey: reviewKey });
   };
   const approve = useMutation({
     mutationFn: () => adminPhotoReviewApi.approve(photo),
-    onSuccess: (outcome) => finish(approvalOutcome(photo.titulo, outcome)),
+    // "Continua em revisão": a foto fica na fila.
+    onSuccess: (outcome) => finish(approvalOutcome(photo.titulo, outcome), outcome.resultado !== 'MANTIDA_EM_REVISAO'),
   });
   const reject = useMutation({
     mutationFn: () => adminPhotoReviewApi.reject(photo, trimmed, erase),

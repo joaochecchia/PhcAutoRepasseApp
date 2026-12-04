@@ -11,6 +11,7 @@ import { AppText } from '@/components/app-text';
 import { PushPrompt } from '@/components/push-prompt';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
@@ -25,6 +26,7 @@ export function MessagesScreen() {
   const insets = useSafeAreaInsets();
   const cache = useQueryClient();
   const signedIn = useSession().status === 'authenticated';
+  const pull = usePullRefresh();
   const query = useQuery({ queryKey: ['conversations'], queryFn: ({ signal }) => chatApi.conversations(signal), enabled: signedIn });
   // conversaId → até quando mostrar "digitando…".
   const [typing, setTyping] = useState<Record<string, number>>({});
@@ -77,8 +79,8 @@ export function MessagesScreen() {
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
       data={query.data ?? []}
       keyExtractor={(item) => item.id}
-      refreshing={query.isRefetching}
-      onRefresh={() => query.refetch()}
+      refreshing={pull.refreshing}
+      onRefresh={() => void pull.run(() => query.refetch())}
       ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
       ListHeaderComponent={
         <PushPrompt message="Saiba na hora quando um comprador ou vendedor responder suas conversas." style={styles.prompt} />

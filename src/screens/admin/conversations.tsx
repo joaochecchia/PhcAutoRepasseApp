@@ -10,6 +10,7 @@ import { AppText } from '@/components/app-text';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 
@@ -39,6 +40,7 @@ function Conversations() {
   const [draft, setDraft] = useState('');
   const [term, setTerm] = useState('');
   const [status, setStatus] = useState<Filter>('TODAS');
+  const pull = usePullRefresh();
   const list = useInfiniteQuery({
     queryKey: ['admin', 'moderation', term, status],
     queryFn: ({ pageParam, signal }) =>
@@ -80,7 +82,7 @@ function Conversations() {
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} tintColor={colors.red} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => list.refetch())} tintColor={colors.red} />}
       onEndReachedThreshold={0.4}
       onEndReached={() => {
         if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage();

@@ -23,6 +23,7 @@ import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
 import { fallbackBanners, type Banner } from '@/data/banners';
 import { priceRanges, showcaseTabs, SOLD_TAB, vehicleTypes } from '@/data/catalog';
 import { useIntroProgress } from '@/hooks/use-intro';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCount } from '@/utils/format';
 import { openSearch } from '@/utils/navigation';
@@ -35,6 +36,7 @@ export function Home() {
   const intro = useIntroProgress();
   const [showcase, setShowcase] = useState('');
 
+  const pull = usePullRefresh();
   const home = useQuery({ queryKey: ['home'], queryFn: ({ signal }) => fetchHome(signal) });
   const numbers = useQuery({ queryKey: ['numbers'], queryFn: ({ signal }) => fetchPlatformNumbers(signal) });
   const unread = useChatUnread();
@@ -64,12 +66,10 @@ export function Home() {
   const showcaseError = condition ? byCondition.error : home.error;
   const showcaseTotal = condition ? byCondition.data?.total : showcase === SOLD_TAB ? showcaseItems?.length : numbers.data?.anunciados;
 
-  const refreshing = home.isRefetching || numbers.isRefetching || latest.isRefetching;
   function refresh() {
-    home.refetch();
-    numbers.refetch();
-    latest.refetch();
-    if (condition) byCondition.refetch();
+    void pull.run(() =>
+      Promise.all([home.refetch(), numbers.refetch(), latest.refetch(), condition ? byCondition.refetch() : null]),
+    );
   }
 
   // A tela sobe e aparece enquanto a abertura sai (splash-overlay.tsx).
@@ -116,7 +116,7 @@ export function Home() {
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.red} colors={[colors.red]} />}>
+          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={refresh} tintColor={colors.red} colors={[colors.red]} />}>
           <HeroCarousel items={heroItems} />
 
           <Numbers loading={numbers.isPending} anunciados={numbers.data?.anunciados} vendidos={numbers.data?.vendidos} />

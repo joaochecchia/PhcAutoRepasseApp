@@ -16,6 +16,7 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space, touch } from '@/theme';
 
@@ -64,6 +65,7 @@ function Banners() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const cache = useQueryClient();
+  const pull = usePullRefresh();
   const banners = useQuery({ queryKey: bannersKey, queryFn: ({ signal }) => bannersApi.list(signal) });
   const sets = useQuery({ queryKey: setsKey, queryFn: ({ signal }) => bannersApi.listSets(signal) });
   const [flash, setFlash] = useState('');
@@ -199,11 +201,8 @@ function Banners() {
       keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
-          refreshing={banners.isRefetching}
-          onRefresh={() => {
-            banners.refetch();
-            sets.refetch();
-          }}
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.run(() => Promise.all([banners.refetch(), sets.refetch()]))}
           tintColor={colors.red}
         />
       }>

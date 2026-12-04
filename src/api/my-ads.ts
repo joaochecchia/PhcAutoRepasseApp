@@ -182,8 +182,13 @@ export const myAdsApi = {
   quota: (signal?: AbortSignal) => request<AdQuota>('/anuncios/meus/cota', { auth: true, signal }),
   list: (pagina: number, signal?: AbortSignal, filters?: MyAdsFilters) =>
     request<MyAdsPage>('/anuncios/meus', { auth: true, params: { pagina, tamanho: 20, ...filters }, signal }),
+  /** Devolve o status final: veículo fora da FIPE sem aprovação continua em rascunho e entra na análise. */
   setPublished: (id: string, publicarAgora: boolean) =>
-    request<void>(ad(id), { method: 'PATCH', body: { publicarAgora }, auth: true }),
+    request<{ status: AdStatus; motivoSemFipe?: string | null }>(ad(id), {
+      method: 'PATCH',
+      body: { publicarAgora },
+      auth: true,
+    }),
   forEdit: (id: string, signal?: AbortSignal) => request<AdForEdit>(`${ad(id)}/edicao`, { auth: true, signal }),
   /** PATCH parcial: campos ausentes ficam como estão no servidor. */
   /** Devolve o anúncio salvo: um veículo fora da FIPE pode voltar a rascunho para a análise. */

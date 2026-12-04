@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Ban, ExternalLink, EyeOff, Flag, WifiOff } from 'lucide-react-native';
@@ -20,6 +26,7 @@ import { showDialog } from '@/components/dialog';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 import { formatDateTime } from './format';
@@ -65,6 +72,7 @@ function SummaryList<T>({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [situation, setSituation] = useState<ReportSituation>('ABERTAS');
+  const pull = usePullRefresh();
   const list = useInfiniteQuery({
     queryKey: ['admin', 'reports', kind, situation],
     queryFn: ({ pageParam, signal }) => load({ situacao: situation, pagina: pageParam }, signal),
@@ -94,8 +102,8 @@ function SummaryList<T>({
       }
       refreshControl={
         <RefreshControl
-          refreshing={list.isRefetching && !list.isFetchingNextPage}
-          onRefresh={() => void list.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.run(() => list.refetch())}
           tintColor={colors.red}
         />
       }
@@ -149,32 +157,79 @@ function Counts({ total, open, last }: { total: number; open: number; last: stri
   );
 }
 
-/** Uma providência por vez em toda a lista; ao terminar, recarrega as denúncias e o contador do painel. */
-function useAction<T>(run: (item: T) => Promise<{ resolvidas: number }>, done: (item: T, resolved: number) => string) {
+/**
+ * Providências da lista: cada item tem a sua, e várias podem correr ao mesmo tempo. O item muda na hora (sai do filtro
+ * "aguardando" ou fica como resolvido); a fila, o contador e o painel de usuários se acertam em segundo plano.
+ */
+function useAction<T>({
+  kind,
+  keyOf,
+  run,
+  done,
+  resolved,
+}: {
+  kind: 'contas' | 'anuncios';
+  keyOf: (item: T) => string;
+  run: (item: T) => Promise<{ resolvidas: number }>;
+  done: (item: T, resolved: number) => string;
+  /** O item depois da providência, para o filtro "Todas". */
+  resolved: (item: T) => T;
+}) {
   const queryClient = useQueryClient();
   const [result, setResult] = useState<Result>(null);
+  const mutationKey = ['admin', 'reported-action', kind];
   const action = useMutation({
+    mutationKey,
     mutationFn: run,
     onMutate: () => setResult(null),
     onSuccess: ({ resolvidas }, item) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setResult({ ok: true, text: done(item, resolvidas) });
-      // A fila, as listas agrupadas, o contador e a conta no painel de usuários.
+      const key = keyOf(item);
+      for (const [queryKey, data] of queryClient.getQueriesData<InfiniteData<ReportSummaryPage<T>>>({
+        queryKey: ['admin', 'reports', kind],
+      })) {
+        if (!data) continue;
+        // Sem denúncia aguardando, o item sai do filtro "aguardando"; em "Todas", fica com a providência.
+        const onlyOpen = queryKey[3] === 'ABERTAS';
+        queryClient.setQueryData<InfiniteData<ReportSummaryPage<T>>>(queryKey, {
+          ...data,
+          pages: data.pages.map((page) => {
+            const has = page.itens.some((other) => keyOf(other) === key);
+            if (!has) return page;
+            return onlyOpen
+              ? { ...page, itens: page.itens.filter((other) => keyOf(other) !== key), total: Math.max(0, page.total - 1) }
+              : { ...page, itens: page.itens.map((other) => (keyOf(other) === key ? resolved(other) : other)) };
+          }),
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['admin'] });
     },
     onError: (error) => setResult({ ok: false, text: error.message }),
   });
-  return { action, result };
+  const busy = new Set(
+    useMutationState({
+      filters: { mutationKey, status: 'pending' },
+      select: (mutation) => keyOf(mutation.state.variables as T),
+    }),
+  );
+  return { action, result, busy };
 }
+
+const accountKey = (account: ReportedAccount) => account.usuarioId;
+const adKey = (ad: ReportedAd) => ad.anuncioId;
 
 /** Usuários: cada pessoa denunciada, com o total de denúncias contra ela e o botão de desativar a conta. */
 export function ReportedAccounts({ switcher }: { switcher: ReactNode }) {
   const { colors } = useTheme();
-  const { action, result } = useAction<ReportedAccount>(
-    (account) => adminReportsApi.deactivateReportedAccount(account.usuarioId),
-    (account, resolved) =>
+  const { action, result, busy } = useAction<ReportedAccount>({
+    kind: 'contas',
+    keyOf: accountKey,
+    run: (account) => adminReportsApi.deactivateReportedAccount(account.usuarioId),
+    done: (account, resolved) =>
       `Conta de ${account.nome ?? 'cliente'} desativada. ${count(resolved, 'denúncia resolvida', 'denúncias resolvidas')}.`,
-  );
+    resolved: (account) => ({ ...account, ativa: false, abertas: 0 }),
+  });
 
   function confirm(account: ReportedAccount) {
     showDialog({
@@ -191,7 +246,7 @@ export function ReportedAccounts({ switcher }: { switcher: ReactNode }) {
     <SummaryList<ReportedAccount>
       kind="contas"
       load={(params, signal) => adminReportsApi.accounts(params, signal)}
-      keyOf={(account) => account.usuarioId}
+      keyOf={accountKey}
       emptyTitle="Nenhuma pessoa com denúncia aguardando"
       switcher={switcher}
       result={result}
@@ -222,8 +277,8 @@ export function ReportedAccounts({ switcher }: { switcher: ReactNode }) {
                 variant="ghost"
                 icon={<Ban size={16} color={colors.red} />}
                 onPress={() => confirm(account)}
-                loading={action.isPending && action.variables?.usuarioId === account.usuarioId}
-                disabled={action.isPending}
+                loading={busy.has(account.usuarioId)}
+                disabled={busy.has(account.usuarioId)}
                 accessibilityHint="Desativa a conta e resolve as denúncias abertas contra ela"
               />
             ) : null}
@@ -237,10 +292,14 @@ export function ReportedAccounts({ switcher }: { switcher: ReactNode }) {
 /** Anúncios: cada anúncio denunciado, com o total de denúncias e o botão de retirar da vitrine. */
 export function ReportedAds({ switcher }: { switcher: ReactNode }) {
   const { colors } = useTheme();
-  const { action, result } = useAction<ReportedAd>(
-    (ad) => adminReportsApi.retireReportedAd(ad.anuncioId),
-    (_, resolved) => `Anúncio retirado da vitrine. ${count(resolved, 'denúncia resolvida', 'denúncias resolvidas')}.`,
-  );
+  const { action, result, busy } = useAction<ReportedAd>({
+    kind: 'anuncios',
+    keyOf: adKey,
+    run: (ad) => adminReportsApi.retireReportedAd(ad.anuncioId),
+    done: (ad, resolved) =>
+      `"${ad.titulo}" retirado da vitrine. ${count(resolved, 'denúncia resolvida', 'denúncias resolvidas')}.`,
+    resolved: (ad) => ({ ...ad, status: 'ARQUIVADO', abertas: 0 }),
+  });
 
   function confirm(ad: ReportedAd) {
     showDialog({
@@ -257,7 +316,7 @@ export function ReportedAds({ switcher }: { switcher: ReactNode }) {
     <SummaryList<ReportedAd>
       kind="anuncios"
       load={(params, signal) => adminReportsApi.ads(params, signal)}
-      keyOf={(ad) => ad.anuncioId}
+      keyOf={adKey}
       emptyTitle="Nenhum anúncio com denúncia aguardando"
       switcher={switcher}
       result={result}
@@ -294,8 +353,8 @@ export function ReportedAds({ switcher }: { switcher: ReactNode }) {
                 variant="ghost"
                 icon={<EyeOff size={16} color={colors.red} />}
                 onPress={() => confirm(ad)}
-                loading={action.isPending && action.variables?.anuncioId === ad.anuncioId}
-                disabled={action.isPending}
+                loading={busy.has(ad.anuncioId)}
+                disabled={busy.has(ad.anuncioId)}
                 accessibilityHint="Tira o anúncio da vitrine e resolve as denúncias abertas contra ele"
               />
             ) : null}

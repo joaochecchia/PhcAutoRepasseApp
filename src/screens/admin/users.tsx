@@ -12,6 +12,7 @@ import { Chip } from '@/components/chip';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 
@@ -87,6 +88,7 @@ function Users() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  const pull = usePullRefresh();
   const users = useInfiniteQuery({
     queryKey: [...usersKey, filters],
     queryFn: ({ pageParam, signal }) => adminApi.users({ ...filters, pagina: pageParam }, signal),
@@ -142,7 +144,7 @@ function Users() {
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      refreshControl={<RefreshControl refreshing={users.isRefetching && !users.isFetchingNextPage} onRefresh={() => void users.refetch()} tintColor={colors.red} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => users.refetch())} tintColor={colors.red} />}
       onEndReachedThreshold={0.4}
       onEndReached={() => {
         if (users.hasNextPage && !users.isFetchingNextPage) users.fetchNextPage();

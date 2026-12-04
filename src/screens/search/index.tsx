@@ -12,6 +12,7 @@ import { LocationSheet } from '@/components/location-sheet';
 import { StateView } from '@/components/state-view';
 import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
 import { conditions, priceRanges, sortOptions, vehicleTypes } from '@/data/catalog';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { locationLabel } from '@/utils/location';
@@ -76,6 +77,7 @@ export function Search() {
     return () => clearTimeout(timer);
   }, [text]);
 
+  const pull = usePullRefresh();
   const query = useInfiniteQuery({
     queryKey: ['search', filters],
     queryFn: ({ pageParam, signal }) => searchAds(filters, pageParam, PAGE_SIZE, signal),
@@ -177,8 +179,8 @@ export function Search() {
         }}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={() => void pull.run(() => query.refetch())}
             tintColor={colors.red}
             colors={[colors.red]}
           />

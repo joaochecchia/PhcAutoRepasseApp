@@ -20,6 +20,7 @@ import { adminApi } from '@/api/admin';
 import { AppText } from '@/components/app-text';
 import { useOpenReports } from '@/hooks/use-open-reports';
 import { usePhotosInReview } from '@/hooks/use-photos-in-review';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
@@ -55,6 +56,7 @@ function AdminHub() {
   const insets = useSafeAreaInsets();
   const session = useSession();
   const owner = session.status === 'authenticated' && session.user.papel === 'DONO';
+  const pull = usePullRefresh();
   const panel = useQuery({ queryKey: observabilityKey, queryFn: ({ signal }) => adminApi.observability(signal), staleTime: 30_000 });
   const activeAlerts = panel.data?.alertas?.ativos ?? [];
   const servicesDown = panel.data?.servicos.filter((service) => service.status !== 'UP').length ?? 0;
@@ -68,12 +70,10 @@ function AdminHub() {
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
       refreshControl={
         <RefreshControl
-          refreshing={panel.isRefetching}
-          onRefresh={() => {
-            void panel.refetch();
-            void openReports.refetch();
-            void photosInReview.refetch();
-          }}
+          refreshing={pull.refreshing}
+          onRefresh={() =>
+            void pull.run(() => Promise.all([panel.refetch(), openReports.refetch(), photosInReview.refetch()]))
+          }
           tintColor={colors.red}
         />
       }>

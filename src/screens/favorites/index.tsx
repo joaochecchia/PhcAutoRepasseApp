@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { VehicleCard } from '@/components/vehicle-card';
 import { favoritesQueryKey, useFavorites } from '@/hooks/use-favorites';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { openSearch } from '@/utils/navigation';
@@ -23,6 +24,7 @@ export function Favorites() {
   const usuarioId = session.status === 'authenticated' ? session.user.usuarioId : null;
   const { ids, localItems } = useFavorites();
   // Com login, os cards vêm da conta (inclui o que foi salvo no site ou em outro aparelho).
+  const pull = usePullRefresh();
   const cards = useQuery({
     queryKey: favoritesQueryKey(usuarioId ?? ''),
     queryFn: ({ signal }) => favoritesApi.cards(signal),
@@ -83,7 +85,7 @@ export function Favorites() {
           contentContainerStyle={styles.list}
           refreshControl={
             usuarioId ? (
-              <RefreshControl refreshing={cards.isRefetching} onRefresh={() => void cards.refetch()} tintColor={colors.red} />
+              <RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => cards.refetch())} tintColor={colors.red} />
             ) : undefined
           }
           renderItem={({ item }) => (

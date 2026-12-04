@@ -14,6 +14,7 @@ import { AppText } from '@/components/app-text';
 import { LocationSheet } from '@/components/location-sheet';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { fonts, radius, space } from '@/theme';
@@ -37,6 +38,7 @@ export function StoresScreen() {
     return () => clearTimeout(timer);
   }, [text]);
 
+  const pull = usePullRefresh();
   const stores = useInfiniteQuery({
     queryKey: ['stores', local, nome, session.status === 'authenticated' ? session.user.usuarioId : null],
     initialPageParam: 0,
@@ -74,8 +76,8 @@ export function StoresScreen() {
         onEndReached={() => {
           if (stores.hasNextPage && !stores.isFetchingNextPage) stores.fetchNextPage();
         }}
-        refreshing={stores.isRefetching && !stores.isFetchingNextPage}
-        onRefresh={() => stores.refetch()}
+        refreshing={pull.refreshing}
+        onRefresh={() => void pull.run(() => stores.refetch())}
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText color="muted">Lojas que anunciam no PHC Auto. Toque numa loja para ver os veículos dela.</AppText>

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { Search, TicketPercent, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
@@ -13,9 +13,10 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { PromotionEditor } from '@/screens/my-ads/promotion-editor';
-import { PromotionCard } from '@/screens/my-ads/promotions';
+import { PromotionCard, promotionActionKey } from '@/screens/my-ads/promotions';
 import { radius, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
@@ -38,6 +39,7 @@ function AdminPromotions() {
   const [editing, setEditing] = useState<Promotion | undefined>(undefined);
   const [flash, setFlash] = useState('');
   const key = ['admin', 'promotions', term];
+  const pull = usePullRefresh();
   const list = useQuery({ queryKey: key, queryFn: ({ signal }) => adminPromotionsApi.all(term, signal) });
 
   const refresh = () => {
@@ -45,22 +47,42 @@ function AdminPromotions() {
     cache.invalidateQueries({ queryKey: ['store-promotions'] });
   };
   const toggle = useMutation({
+    mutationKey: [...promotionActionKey, 'toggle'],
     mutationFn: (promotion: Promotion) => promotionsApi.setActive(promotion.id, !promotion.ativa),
     onSuccess: (saved) => {
       Haptics.selectionAsync();
+      // Muda na hora; a lista se acerta em segundo plano.
+      cache.setQueryData<Promotion[]>(key, (current) =>
+        current?.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)),
+      );
       setFlash(saved.ativa ? 'Promoção retomada.' : 'Promoção pausada.');
       refresh();
     },
     onError: (error) => showDialog({ title: 'Não foi possível alterar a promoção', message: error.message }),
   });
   const remove = useMutation({
+    mutationKey: [...promotionActionKey, 'remove'],
     mutationFn: (promotion: Promotion) => promotionsApi.remove(promotion.id),
-    onSuccess: () => {
+    onSuccess: (_, promotion) => {
+      cache.setQueryData<Promotion[]>(key, (current) => current?.filter((item) => item.id !== promotion.id));
       setFlash('Promoção excluída.');
       refresh();
     },
     onError: (error) => showDialog({ title: 'Não foi possível excluir a promoção', message: error.message }),
   });
+  // Cada promoção tem a própria ação: pausar uma não some com o andamento de outra.
+  const busyIds = new Set(
+    useMutationState({
+      filters: { mutationKey: promotionActionKey, status: 'pending' },
+      select: (mutation) => (mutation.state.variables as Promotion | undefined)?.id,
+    }),
+  );
+  const togglingIds = new Set(
+    useMutationState({
+      filters: { mutationKey: [...promotionActionKey, 'toggle'], status: 'pending' },
+      select: (mutation) => (mutation.state.variables as Promotion | undefined)?.id,
+    }),
+  );
 
   const header = (
     <View style={styles.header}>
@@ -91,7 +113,7 @@ function AdminPromotions() {
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.red} />}
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => list.refetch())} tintColor={colors.red} />}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         ListEmptyComponent={
           list.isPending ? (
@@ -115,8 +137,8 @@ function AdminPromotions() {
             promotion={item}
             canEdit
             showStore
-            toggling={toggle.isPending && toggle.variables?.id === item.id}
-            busy={(toggle.isPending && toggle.variables?.id === item.id) || (remove.isPending && remove.variables?.id === item.id)}
+            toggling={togglingIds.has(item.id)}
+            busy={busyIds.has(item.id)}
             onEdit={() => setEditing(item)}
             onToggle={() => toggle.mutate(item)}
             onDelete={() => remove.mutate(item)}

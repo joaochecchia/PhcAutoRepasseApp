@@ -1,4 +1,11 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import {
@@ -17,7 +24,7 @@ import {
   WifiOff,
 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -27,6 +34,7 @@ import {
   type AdStatus,
   type MyAd,
   type MyAdsFilters,
+  type MyAdsPage,
   type MyLot,
   type RetireReason,
 } from '@/api/my-ads';
@@ -37,6 +45,7 @@ import { showDialog } from '@/components/dialog';
 import { Notice } from '@/components/notice';
 import { StateView } from '@/components/state-view';
 import { VehicleCardSkeleton, VehiclePhoto } from '@/components/vehicle-card';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 import { formatCents } from '@/utils/format';
@@ -45,6 +54,10 @@ import { PromotionsPanel } from './promotions';
 import { ActionsSheet, FiltersSheet, hasListFilters, RetireSheet, type ListFilters, type SheetAction } from './sheets';
 
 type Tab = AdStatus | 'TODOS' | 'LOTES' | 'PROMOCOES';
+/** Todas as ações de um anúncio usam esta chave: o card mostra o andamento da própria ação, várias ao mesmo tempo. */
+const adActionKey = ['my-ad-action'];
+const actionAdId = (variables: unknown) =>
+  (variables as { ad?: MyAd } | undefined)?.ad?.id ?? (variables as MyAd | undefined)?.id;
 const extraStatuses: AdStatus[] = ['PAUSADO', 'RESERVADO', 'VENDIDO', 'ARQUIVADO'];
 
 function toApiFilters(tab: Tab, filters: ListFilters): MyAdsFilters {
@@ -92,6 +105,8 @@ export function MyAdsScreen() {
   const renewals = useQuery({ queryKey: ['ad-renewals'], queryFn: ({ signal }) => myAdsApi.renewals(signal) });
   const lots = useQuery({ queryKey: ['my-lots'], queryFn: ({ signal }) => myAdsApi.lots(signal) });
 
+  const pull = usePullRefresh();
+  // A lista se acerta com o servidor em segundo plano, sem spinner nem a tela pular (o spinner é só do puxar).
   const refreshAll = () => {
     cache.invalidateQueries({ queryKey: ['my-ads'] });
     cache.invalidateQueries({ queryKey: ['ad-quota'] });
@@ -103,12 +118,64 @@ export function MyAdsScreen() {
     refreshAll();
   };
 
+  /**
+   * Mostra o resultado da ação na hora, nas listas já carregadas: o anúncio muda de status, sai da aba que não bate
+   * mais e os contadores se acertam. {@code null} tira o anúncio (excluído).
+   */
+  function patchAd(id: string, change: (ad: MyAd) => MyAd | null) {
+    for (const [key, data] of cache.getQueriesData<InfiniteData<MyAdsPage>>({ queryKey: ['my-ads'] })) {
+      const old = data?.pages.flatMap((page) => page.anuncios).find((ad) => ad.id === id);
+      if (!data || !old) continue;
+      const next = change(old);
+      const status = (key[1] as MyAdsFilters | undefined)?.status;
+      const stays = next !== null && (!status || next.status === status);
+      cache.setQueryData<InfiniteData<MyAdsPage>>(key, {
+        ...data,
+        pages: data.pages.map((page) => {
+          const counts = { ...page.totalPorStatus };
+          if (page.totalPorStatus) {
+            counts[old.status] = Math.max(0, (counts[old.status] ?? 0) - 1);
+            if (next) counts[next.status] = (counts[next.status] ?? 0) + 1;
+          }
+          const has = page.anuncios.some((ad) => ad.id === id);
+          return {
+            ...page,
+            totalPorStatus: page.totalPorStatus ? counts : undefined,
+            total: has && !stays ? Math.max(0, page.total - 1) : page.total,
+            anuncios: !has ? page.anuncios
+              : stays ? page.anuncios.map((ad) => (ad.id === id ? next : ad))
+                : page.anuncios.filter((ad) => ad.id !== id),
+          };
+        }),
+      });
+    }
+  }
+
+  // Cada ação é independente: dá para publicar um anúncio enquanto outro é excluído.
   const publish = useMutation({
+    mutationKey: adActionKey,
     mutationFn: (ad: MyAd) => myAdsApi.setPublished(ad.id, true),
-    onSuccess: () => done('Anúncio publicado na vitrine.'),
+    onSuccess: (saved, ad) => {
+      const status = saved?.status ?? 'PUBLICADO';
+      patchAd(ad.id, (current) => ({
+        ...current,
+        status,
+        // Fora da FIPE sem aprovação: continua em rascunho e entra na fila de análise.
+        analiseSemFipe:
+          status === 'PUBLICADO' || current.analiseSemFipe === 'REVISAO'
+            ? current.analiseSemFipe
+            : saved?.motivoSemFipe
+              ? 'PENDENTE'
+              : current.analiseSemFipe,
+      }));
+      done(status === 'PUBLICADO'
+        ? `${ad.titulo} publicado na vitrine.`
+        : `${ad.titulo} está fora da tabela FIPE e entra no ar depois da análise.`);
+    },
     onError: (error) => showDialog({ title: 'Não foi possível publicar', message: error.message }),
   });
   const renew = useMutation({
+    mutationKey: adActionKey,
     mutationFn: (ad: MyAd) => myAdsApi.renew(ad.id),
     onSuccess: (result) => {
       cache.setQueryData(['ad-renewals'], result.cota);
@@ -121,22 +188,26 @@ export function MyAdsScreen() {
     onError: (error) => showDialog({ title: 'Não foi possível voltar ao topo', message: error.message }),
   });
   const retire = useMutation({
+    mutationKey: adActionKey,
     mutationFn: ({ ad, reason }: { ad: MyAd; reason: RetireReason }) => myAdsApi.retire(ad.id, reason),
-    onSuccess: (_, { reason }) => {
-      setRetiring(null);
-      done(isSale(reason) ? 'Anúncio marcado como vendido.' : 'Anúncio retirado da vitrine e salvo como rascunho.');
+    onSuccess: (result, { ad, reason }) => {
+      patchAd(ad.id, (current) => ({ ...current, status: result.status }));
+      done(isSale(reason) ? `${ad.titulo} marcado como vendido.` : `${ad.titulo} retirado da vitrine e salvo como rascunho.`);
     },
+    onError: (error) => showDialog({ title: 'Não foi possível retirar o anúncio', message: error.message }),
   });
   const remove = useMutation({
+    mutationKey: adActionKey,
     mutationFn: (ad: MyAd) => myAdsApi.remove(ad.id),
-    onSuccess: () => done('Anúncio excluído.'),
+    onSuccess: (_, ad) => {
+      patchAd(ad.id, () => null);
+      done(`${ad.titulo} excluído.`);
+    },
     onError: (error) => showDialog({ title: 'Não foi possível excluir', message: error.message }),
   });
-  const busyId =
-    (publish.isPending && publish.variables?.id) ||
-    (renew.isPending && renew.variables?.id) ||
-    (remove.isPending && remove.variables?.id) ||
-    null;
+  const busyIds = new Set(
+    useMutationState({ filters: { mutationKey: adActionKey, status: 'pending' }, select: (m) => actionAdId(m.state.variables) }),
+  );
 
   function confirmDelete(ad: MyAd) {
     showDialog({
@@ -197,10 +268,7 @@ export function MyAdsScreen() {
         key: 'sold',
         label: 'Marcar como vendido',
         icon: BadgeCheck,
-        onPress: () => {
-          retire.reset();
-          setRetiring({ ad, mode: 'sold' });
-        },
+        onPress: () => setRetiring({ ad, mode: 'sold' }),
       });
     list.push(
       published
@@ -208,10 +276,7 @@ export function MyAdsScreen() {
             key: 'retire',
             label: 'Retirar da vitrine',
             icon: EyeOff,
-            onPress: () => {
-              retire.reset();
-              setRetiring({ ad, mode: 'retire' });
-            },
+            onPress: () => setRetiring({ ad, mode: 'retire' }),
           }
         : { key: 'publish', label: 'Publicar', icon: Send, onPress: () => publish.mutate(ad) },
     );
@@ -346,9 +411,13 @@ export function MyAdsScreen() {
       />
       <RetireSheet
         target={retiring ? { title: retiring.ad.titulo, mode: retiring.mode } : null}
-        busy={retire.isPending}
-        error={retire.error?.message ?? ''}
-        onSubmit={(reason) => retiring && retire.mutate({ ad: retiring.ad, reason })}
+        onSubmit={(reason) => {
+          if (!retiring) return;
+          const { ad } = retiring;
+          setRetiring(null);
+          // No iOS, espera a folha sumir: um aviso de erro aberto durante o fechamento seria recusado.
+          setTimeout(() => retire.mutate({ ad, reason }), Platform.OS === 'ios' ? 350 : 0);
+        }}
         onClose={() => setRetiring(null)}
       />
       <FiltersSheet
@@ -391,8 +460,8 @@ export function MyAdsScreen() {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
           data={lots.data ?? []}
           keyExtractor={(item) => item.id}
-          refreshing={lots.isRefetching}
-          onRefresh={() => lots.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={() => void pull.run(() => lots.refetch())}
           ListHeaderComponent={header}
           ItemSeparatorComponent={Separator}
           ListEmptyComponent={
@@ -446,13 +515,10 @@ export function MyAdsScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
         data={items}
         keyExtractor={(item) => item.id}
-        refreshing={ads.isRefetching && !ads.isFetchingNextPage}
-        onRefresh={() => {
-          ads.refetch();
-          quota.refetch();
-          renewals.refetch();
-          lots.refetch();
-        }}
+        refreshing={pull.refreshing}
+        onRefresh={() =>
+          void pull.run(() => Promise.all([ads.refetch(), quota.refetch(), renewals.refetch(), lots.refetch()]))
+        }
         onEndReached={() => {
           if (ads.hasNextPage && !ads.isFetchingNextPage) ads.fetchNextPage();
         }}
@@ -496,7 +562,7 @@ export function MyAdsScreen() {
         renderItem={({ item }) => (
           <MyAdCard
             ad={item}
-            busy={busyId === item.id}
+            busy={busyIds.has(item.id)}
             onPress={() => openEdit(item)}
             onActions={() => setMenuFor(item)}
           />

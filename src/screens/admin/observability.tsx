@@ -20,6 +20,7 @@ import { AppText } from '@/components/app-text';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 
@@ -49,6 +50,7 @@ export function ObservabilityScreen() {
 function Observability() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const pull = usePullRefresh();
   const panel = useQuery({
     queryKey: observabilityKey,
     queryFn: ({ signal }) => adminApi.observability(signal),
@@ -82,7 +84,7 @@ function Observability() {
     <ScrollView
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
-      refreshControl={<RefreshControl refreshing={panel.isRefetching} onRefresh={() => void panel.refetch()} tintColor={colors.red} />}>
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => panel.refetch())} tintColor={colors.red} />}>
       <AppText variant="caption" color="muted">
         Atualizado às {formatClock(data.geradoEm)}
         {data.ambiente ? ` · ambiente ${data.ambiente}` : ''}

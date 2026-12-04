@@ -10,6 +10,7 @@ import { Chip } from '@/components/chip';
 import { StateView } from '@/components/state-view';
 import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
 import { conditions, priceRanges, vehicleTypes } from '@/data/catalog';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { fonts, radius, space } from '@/theme';
 
@@ -53,6 +54,7 @@ export function FilteredAdList({
     return () => clearTimeout(timer);
   }, [text]);
 
+  const pull = usePullRefresh();
   const ads = useInfiniteQuery({
     queryKey: [...queryKey, filters],
     initialPageParam: 0,
@@ -81,10 +83,10 @@ export function FilteredAdList({
       onEndReached={() => {
         if (ads.hasNextPage && !ads.isFetchingNextPage) ads.fetchNextPage();
       }}
-      refreshing={ads.isRefetching && !ads.isFetchingNextPage}
+      refreshing={pull.refreshing}
       onRefresh={() => {
         onRefresh?.();
-        ads.refetch();
+        void pull.run(() => ads.refetch());
       }}
       ListHeaderComponent={
         <View style={styles.header}>

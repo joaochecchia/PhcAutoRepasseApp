@@ -11,6 +11,7 @@ import { Button } from '@/components/button';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { noticesSummaryKey } from '@/hooks/use-notices';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
@@ -28,6 +29,7 @@ export function NoticesScreen() {
   const session = useSession();
   const usuarioId = session.status === 'authenticated' ? session.user.usuarioId : null;
   const key = ['notices', usuarioId] as const;
+  const pull = usePullRefresh();
   const list = useInfiniteQuery({
     queryKey: key,
     queryFn: ({ pageParam, signal }) => noticesApi.list(pageParam, signal),
@@ -108,7 +110,7 @@ export function NoticesScreen() {
       contentContainerStyle={[styles.list, { flexGrow: 1 }]}
       data={notices}
       keyExtractor={(notice) => notice.id}
-      refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={colors.red} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => list.refetch())} tintColor={colors.red} />}
       ListHeaderComponent={
         unread > 0 ? (
           <View style={styles.header}>

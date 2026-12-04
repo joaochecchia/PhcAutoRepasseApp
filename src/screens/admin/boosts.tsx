@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, type Href } from 'expo-router';
 import { Rocket, Trash2, WifiOff } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { Button } from '@/components/button';
 import { showDialog } from '@/components/dialog';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 
@@ -37,8 +38,10 @@ function Boosts() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const cache = useQueryClient();
+  const pull = usePullRefresh();
   const boosts = useQuery({ queryKey: boostsKey, queryFn: ({ signal }) => boostsApi.list(signal) });
   const remove = useMutation({
+    mutationKey: [...boostsKey, 'remove'],
     mutationFn: (boost: AdBoost) => boostsApi.remove(boost.anuncioId),
     onSuccess: (_, boost) => {
       Haptics.selectionAsync();
@@ -46,6 +49,13 @@ function Boosts() {
     },
     onError: (error) => showDialog({ title: 'Não foi possível remover o impulso', message: error.message }),
   });
+  // Remover um impulso não some com o andamento de outro.
+  const removing = new Set(
+    useMutationState({
+      filters: { mutationKey: [...boostsKey, 'remove'], status: 'pending' },
+      select: (mutation) => (mutation.state.variables as AdBoost | undefined)?.anuncioId,
+    }),
+  );
 
   const intro = (
     <AppText color="muted" style={styles.intro}>
@@ -69,7 +79,7 @@ function Boosts() {
       data={boosts.data ?? []}
       keyExtractor={(item) => item.anuncioId}
       ListHeaderComponent={intro}
-      refreshControl={<RefreshControl refreshing={boosts.isRefetching} onRefresh={() => void boosts.refetch()} tintColor={colors.red} />}
+      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => boosts.refetch())} tintColor={colors.red} />}
       ListEmptyComponent={
         boosts.isPending ? (
           <View style={styles.list}>
@@ -81,7 +91,7 @@ function Boosts() {
         )
       }
       renderItem={({ item }) => {
-        const busy = remove.isPending && remove.variables?.anuncioId === item.anuncioId;
+        const busy = removing.has(item.anuncioId);
         const href = (item.loteId ? `/lote/${item.loteId}` : `/anuncio/${item.anuncioId}`) as Href;
         return (
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, opacity: item.vigente ? 1 : 0.75 }]}>

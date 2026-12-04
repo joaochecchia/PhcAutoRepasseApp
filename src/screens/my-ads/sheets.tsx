@@ -122,18 +122,15 @@ const otherReasons: [RetireReason, string][] = [
 
 /**
  * Questionário ao tirar da vitrine ("retire") ou marcar como vendido ("sold", pergunta só onde vendeu).
- * Só o motivo vai ao backend, que guarda a resposta como estatística anônima.
+ * Só o motivo vai ao backend, que guarda a resposta como estatística anônima. A folha fecha ao confirmar: o andamento
+ * aparece no card do anúncio e um erro abre um aviso, para a pessoa seguir mexendo nos outros anúncios.
  */
 export function RetireSheet({
   target,
-  busy,
-  error,
   onSubmit,
   onClose,
 }: {
   target: { title: string; mode: 'retire' | 'sold' } | null;
-  busy: boolean;
-  error: string;
   onSubmit: (reason: RetireReason) => void;
   onClose: () => void;
 }) {
@@ -143,7 +140,6 @@ export function RetireSheet({
   const options = mode === 'sold' ? saleReasons : [...otherReasons, ...saleReasons];
   const selling = mode === 'sold' || (reason !== null && isSale(reason));
   const close = () => {
-    if (busy) return;
     setReason(null);
     onClose();
   };
@@ -165,10 +161,9 @@ export function RetireSheet({
             return (
               <Pressable
                 key={value}
-                disabled={busy}
                 onPress={() => setReason(value)}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: selected, disabled: busy }}
+                accessibilityState={{ checked: selected }}
                 accessibilityLabel={label}
                 style={[
                   styles.option,
@@ -192,14 +187,16 @@ export function RetireSheet({
             message={`Por privacidade, ${SOLD_RETENTION_DAYS} dias depois da venda o anúncio é apagado de vez, com fotos, placa e endereço. Até lá, você pode publicar de novo se a venda não fechar.`}
           />
         ) : null}
-        {error ? <Notice tone="error" message={error} /> : null}
         <View style={styles.buttons}>
-          <Button label="Cancelar" variant="secondary" disabled={busy} onPress={close} style={styles.flex} />
+          <Button label="Cancelar" variant="secondary" onPress={close} style={styles.flex} />
           <Button
             label={selling ? 'Marcar como vendido' : 'Retirar da vitrine'}
             disabled={!reason}
-            loading={busy}
-            onPress={() => reason && onSubmit(reason)}
+            onPress={() => {
+              if (!reason) return;
+              setReason(null);
+              onSubmit(reason);
+            }}
             style={styles.flex2}
           />
         </View>

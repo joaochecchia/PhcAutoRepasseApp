@@ -20,6 +20,7 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
+import { useBusyIds } from '@/hooks/use-busy-ids';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
@@ -110,7 +111,8 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
     Object.fromEntries((initialLot.carros ?? []).map((car) => [car.anuncioId, carDraft(car)])),
   );
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
+  // Vídeo, laudo e cada carro têm a própria ação em andamento: uma não trava as outras.
+  const busy = useBusyIds();
   const [carNotice, setCarNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -193,19 +195,19 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
 
   /** Ações salvas na hora (fotos, vídeo, laudo, situação do carro): mostra o resultado perto dos carros. */
   async function now(key: string, action: () => Promise<unknown>, success: string) {
-    setBusy(key);
     setCarNotice(null);
-    try {
-      await action();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setCarNotice({ tone: 'success', text: success });
-      await lotQuery.refetch();
-      refreshAll();
-    } catch (reason) {
-      setCarNotice({ tone: 'error', text: reason instanceof Error ? reason.message : 'Não foi possível concluir a ação.' });
-    } finally {
-      setBusy('');
-    }
+    await busy.run(key, async () => {
+      try {
+        await action();
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setCarNotice({ tone: 'success', text: success });
+        // Com ações em paralelo, a busca mais nova cancela a anterior: uma resposta antiga não desfaz a outra ação.
+        await lotQuery.refetch();
+        refreshAll();
+      } catch (reason) {
+        setCarNotice({ tone: 'error', text: reason instanceof Error ? reason.message : 'Não foi possível concluir a ação.' });
+      }
+    });
   }
 
   function problem(): string {
@@ -418,7 +420,7 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
               draft={cars[car.anuncioId] ?? carDraft(car)}
               zeroKm={zeroKm}
               rules={rules.data}
-              busy={busy}
+              isBusy={busy.isBusy}
               onChange={(patch) => changeCar(car.anuncioId, patch)}
               onReport={() => pickReport(car, index)}
               onRemoveReport={() =>
@@ -526,8 +528,8 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
                 <Button
                   label={lot.video ? 'Trocar vídeo' : 'Enviar vídeo'}
                   variant="secondary"
-                  loading={busy === 'video'}
-                  disabled={Boolean(busy)}
+                  loading={busy.isBusy('video')}
+                  disabled={busy.isBusy('video')}
                   onPress={pickVideo}
                   style={styles.flex}
                 />
@@ -535,7 +537,7 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
                   <Button
                     label="Remover"
                     variant="ghost"
-                    disabled={Boolean(busy)}
+                    disabled={busy.isBusy('video')}
                     onPress={() =>
                       showDialog({
                         title: 'Remover o vídeo do lote?',
@@ -562,7 +564,7 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
             label="Excluir lote"
             variant="secondary"
             icon={<Trash2 size={16} color={colors.red} />}
-            disabled={Boolean(busy)}
+            disabled={busy.count > 0}
             onPress={() =>
               showDialog({
                 title: 'Excluir o lote?',
@@ -617,7 +619,7 @@ function CarRow({
   draft,
   zeroKm,
   rules,
-  busy,
+  isBusy,
   onChange,
   onReport,
   onRemoveReport,
@@ -629,7 +631,7 @@ function CarRow({
   draft: CarDraft;
   zeroKm: boolean;
   rules: MediaRules | undefined;
-  busy: string;
+  isBusy: (key: string) => boolean;
   onChange: (patch: Partial<CarDraft>) => void;
   onReport: () => void;
   onRemoveReport: () => void;
@@ -638,6 +640,8 @@ function CarRow({
 }) {
   const { colors } = useTheme();
   const locked = car.status === 'VENDIDO' || car.status === 'RESERVADO';
+  // Só as ações deste carro ficam bloqueadas enquanto uma delas está em andamento.
+  const busy = ['laudo', 'status', 'sair'].some((action) => isBusy(`${action}-${car.anuncioId}`));
   const status = car.status as AdStatus;
   return (
     <View style={[styles.car, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -681,7 +685,7 @@ function CarRow({
               Laudo enviado · {Math.max(1, Math.round(car.laudo.tamanhoBytes / 1024 / 1024))} MB
             </AppText>
             {!locked ? (
-              <Pressable onPress={onRemoveReport} disabled={Boolean(busy)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remover laudo do carro ${index + 1}`} style={styles.link}>
+              <Pressable onPress={onRemoveReport} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remover laudo do carro ${index + 1}`} style={styles.link}>
                 <AppText variant="label" color="red">
                   Remover
                 </AppText>
@@ -689,9 +693,9 @@ function CarRow({
             ) : null}
           </>
         ) : rules?.liberado && !locked ? (
-          <Pressable onPress={onReport} disabled={Boolean(busy)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Enviar laudo do carro ${index + 1}`} style={styles.link}>
+          <Pressable onPress={onReport} disabled={busy} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Enviar laudo do carro ${index + 1}`} style={styles.link}>
             <AppText variant="label" color="red">
-              {busy === `laudo-${car.anuncioId}` ? 'Enviando…' : 'Enviar laudo'}
+              {isBusy(`laudo-${car.anuncioId}`) ? 'Enviando…' : 'Enviar laudo'}
             </AppText>
           </Pressable>
         ) : (
@@ -706,13 +710,13 @@ function CarRow({
             <Button
               label={car.status === 'PUBLICADO' ? 'Tirar da vitrine' : 'Publicar'}
               variant="secondary"
-              loading={busy === `status-${car.anuncioId}`}
-              disabled={Boolean(busy)}
+              loading={isBusy(`status-${car.anuncioId}`)}
+              disabled={busy}
               onPress={onToggle}
               style={styles.flex}
             />
           ) : null}
-          <Button label="Tirar do lote" variant="ghost" disabled={Boolean(busy)} onPress={onLeave} style={styles.flex} />
+          <Button label="Tirar do lote" variant="ghost" disabled={busy} onPress={onLeave} style={styles.flex} />
         </View>
       ) : null}
     </View>

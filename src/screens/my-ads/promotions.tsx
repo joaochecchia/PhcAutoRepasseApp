@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { CalendarClock, Pause, PencilLine, Play, Plus, TicketPercent, Trash2, WifiOff } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { promotionsApi, type Promotion, type PromotionStatus } from '@/api/promotions';
+import { promotionsApi, type Promotion, type PromotionsPanel as PromotionsPanelData, type PromotionStatus } from '@/api/promotions';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { showDialog } from '@/components/dialog';
@@ -16,6 +16,9 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Colors } from '@/theme';
 import { radius, space } from '@/theme';
 import { PromotionEditor } from './promotion-editor';
+
+/** Chave das ações de promoção (pausar, retomar, excluir), para cada card mostrar o andamento da própria. */
+export const promotionActionKey = ['promotion-action'];
 
 const statusLabels: Record<PromotionStatus, string> = {
   NO_AR: 'No ar',
@@ -60,22 +63,44 @@ export function PromotionsPanel({ header }: { header: ReactNode }) {
     cache.invalidateQueries({ queryKey: ['my-ads'] });
   };
   const toggle = useMutation({
+    mutationKey: [...promotionActionKey, 'toggle'],
     mutationFn: (promotion: Promotion) => promotionsApi.setActive(promotion.id, !promotion.ativa),
     onSuccess: (saved) => {
       Haptics.selectionAsync();
+      // Muda na hora; a lista se acerta em segundo plano.
+      cache.setQueryData<PromotionsPanelData>(['my-promotions'], (current) =>
+        current && { ...current, promocoes: current.promocoes.map((item) => (item.id === saved.id ? { ...item, ...saved } : item)) },
+      );
       setFlash(saved.ativa ? 'Promoção retomada.' : 'Promoção pausada.');
       refresh();
     },
     onError: (error) => showDialog({ title: 'Não foi possível alterar a promoção', message: error.message }),
   });
   const remove = useMutation({
+    mutationKey: [...promotionActionKey, 'remove'],
     mutationFn: (promotion: Promotion) => promotionsApi.remove(promotion.id),
-    onSuccess: () => {
+    onSuccess: (_, promotion) => {
+      cache.setQueryData<PromotionsPanelData>(['my-promotions'], (current) =>
+        current && { ...current, promocoes: current.promocoes.filter((item) => item.id !== promotion.id) },
+      );
       setFlash('Promoção excluída.');
       refresh();
     },
     onError: (error) => showDialog({ title: 'Não foi possível excluir a promoção', message: error.message }),
   });
+  // Cada promoção tem a própria ação: pausar uma não some com o andamento de outra.
+  const busyIds = new Set(
+    useMutationState({
+      filters: { mutationKey: promotionActionKey, status: 'pending' },
+      select: (mutation) => (mutation.state.variables as Promotion | undefined)?.id,
+    }),
+  );
+  const togglingIds = new Set(
+    useMutationState({
+      filters: { mutationKey: [...promotionActionKey, 'toggle'], status: 'pending' },
+      select: (mutation) => (mutation.state.variables as Promotion | undefined)?.id,
+    }),
+  );
 
   const data = panel.data;
   const planIncludes = data?.planoInclui ?? true;
@@ -145,8 +170,8 @@ export function PromotionsPanel({ header }: { header: ReactNode }) {
               key={promotion.id}
               promotion={promotion}
               canEdit={planIncludes}
-              toggling={toggle.isPending && toggle.variables?.id === promotion.id}
-              busy={(toggle.isPending && toggle.variables?.id === promotion.id) || (remove.isPending && remove.variables?.id === promotion.id)}
+              toggling={togglingIds.has(promotion.id)}
+              busy={busyIds.has(promotion.id)}
               onEdit={() => setEditing(promotion)}
               onToggle={() => toggle.mutate(promotion)}
               onDelete={() => remove.mutate(promotion)}

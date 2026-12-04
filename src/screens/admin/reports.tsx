@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { Ban, ExternalLink, EyeOff, Flag, MessagesSquare, WifiOff } from 'lucide-react-native';
@@ -6,7 +6,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { adminReportsApi, type AdminReport, type ReportStatus, type ReportType } from '@/api/reports';
+import {
+  adminReportsApi,
+  type AdminReport,
+  type AdminReportsPage,
+  type ReportStatus,
+  type ReportType,
+} from '@/api/reports';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { showDialog } from '@/components/dialog';
@@ -15,6 +21,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { reportReasonLabel } from '@/data/reports';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
 import { radius, space } from '@/theme';
 import { AdminGate } from './admin-gate';
@@ -65,6 +72,7 @@ function Reports({ switcher }: { switcher: ReactNode }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<Filter>('ABERTA');
+  const pull = usePullRefresh();
   const list = useInfiniteQuery({
     queryKey: ['admin', 'reports', 'fila', status],
     queryFn: ({ pageParam, signal }) =>
@@ -94,7 +102,7 @@ function Reports({ switcher }: { switcher: ReactNode }) {
         </View>
       }
       refreshControl={
-        <RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()} tintColor={colors.red} />
+        <RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => list.refetch())} tintColor={colors.red} />
       }
       onEndReachedThreshold={0.4}
       onEndReached={() => {
@@ -131,10 +139,39 @@ function ReportCard({ report }: { report: AdminReport }) {
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
+  /**
+   * Mostra a decisão na hora: a denúncia sai da fila "Aguardando" e, nos outros filtros, aparece decidida. A fila se
+   * acerta em segundo plano (retirar o anúncio ou desativar a conta resolve outras denúncias do mesmo alvo).
+   */
+  function decided(status: Exclude<ReportStatus, 'ABERTA'>) {
+    for (const [key, data] of queryClient.getQueriesData<InfiniteData<AdminReportsPage>>({
+      queryKey: ['admin', 'reports', 'fila'],
+    })) {
+      if (!data) continue;
+      const filter = key[3] as Filter;
+      queryClient.setQueryData<InfiniteData<AdminReportsPage>>(key, {
+        ...data,
+        pages: data.pages.map((page) => {
+          if (!page.itens.some((item) => item.id === report.id)) return page;
+          return filter === 'ABERTA'
+            ? { ...page, itens: page.itens.filter((item) => item.id !== report.id), total: Math.max(0, page.total - 1) }
+            : filter === 'TODAS' || filter === status
+              ? {
+                  ...page,
+                  itens: page.itens.map((item) =>
+                    item.id === report.id ? { ...item, status, nota: note.trim() || null, decididaEm: new Date().toISOString() } : item,
+                  ),
+                }
+              : page;
+        }),
+      });
+    }
+  }
   const decide = useMutation({
     mutationFn: (decisao: 'RESOLVIDA' | 'DESCARTADA') => adminReportsApi.decide(report.id, decisao, note.trim()),
-    onSuccess: () => {
+    onSuccess: (_, decisao) => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      decided(decisao);
       queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
     },
   });
@@ -145,6 +182,7 @@ function ReportCard({ report }: { report: AdminReport }) {
         : adminReportsApi.deactivateAccount(report.id, note.trim()),
     onSuccess: () => {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      decided('RESOLVIDA');
       // A fila e a conta desativada (lista e detalhe de usuários no painel).
       queryClient.invalidateQueries({ queryKey: ['admin'] });
     },
