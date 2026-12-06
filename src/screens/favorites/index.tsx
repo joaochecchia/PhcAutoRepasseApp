@@ -10,6 +10,7 @@ import { AppText } from '@/components/app-text';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { VehicleCard } from '@/components/vehicle-card';
+import { useTabBarInset } from '@/components/tab-bar';
 import { favoritesQueryKey, useFavorites } from '@/hooks/use-favorites';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
@@ -20,6 +21,7 @@ import { radius, space } from '@/theme';
 export function Favorites() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const session = useSession();
   const usuarioId = session.status === 'authenticated' ? session.user.usuarioId : null;
   const { ids, localItems } = useFavorites();
@@ -82,7 +84,7 @@ export function Favorites() {
         <FlatList
           data={items}
           keyExtractor={(ad) => ad.anuncioId}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: tabBarInset }]}
           refreshControl={
             usuarioId ? (
               <RefreshControl refreshing={pull.refreshing} onRefresh={() => void pull.run(() => cards.refetch())} tintColor={colors.red} />

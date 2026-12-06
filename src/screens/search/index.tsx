@@ -11,6 +11,7 @@ import { Chip } from '@/components/chip';
 import { LocationSheet } from '@/components/location-sheet';
 import { StateView } from '@/components/state-view';
 import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
+import { useTabBarInset } from '@/components/tab-bar';
 import { conditions, priceRanges, sortOptions, vehicleTypes } from '@/data/catalog';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
@@ -47,6 +48,7 @@ function filtersFrom(params: Params): SearchFilters {
 export function Search() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const params = useLocalSearchParams<Params>();
   const [filters, setFilters] = useState<SearchFilters>(() => filtersFrom(params));
   const [text, setText] = useState(params.termo ?? '');
@@ -170,7 +172,7 @@ export function Search() {
       <FlatList
         data={items}
         keyExtractor={(ad) => ad.anuncioId}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: tabBarInset }]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.6}

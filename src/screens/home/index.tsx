@@ -20,6 +20,7 @@ import { ShowcaseTabs } from '@/components/showcase-tabs';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
+import { useTabBarInset } from '@/components/tab-bar';
 import { fallbackBanners, type Banner } from '@/data/banners';
 import { priceRanges, showcaseTabs, SOLD_TAB, vehicleTypes } from '@/data/catalog';
 import { useIntroProgress } from '@/hooks/use-intro';
@@ -33,6 +34,7 @@ import { radius, space } from '@/theme';
 export function Home() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const intro = useIntroProgress();
   const [showcase, setShowcase] = useState('');
 
@@ -114,7 +116,7 @@ export function Home() {
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { paddingBottom: tabBarInset }]}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={refresh} tintColor={colors.red} colors={[colors.red]} />}>
           <HeroCarousel items={heroItems} />

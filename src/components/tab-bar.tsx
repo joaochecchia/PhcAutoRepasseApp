@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Heart, House, Menu, Plus, Search, type LucideIcon } from 'lucide-react-native';
 import { Fragment, useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -12,7 +13,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { useFavorites } from '@/hooks/use-favorites';
 import { useNoticesSummary } from '@/hooks/use-notices';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, motion, space } from '@/theme';
+import { fonts, motion, radius, space } from '@/theme';
 
 const tabs: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: 'Início', icon: House },
@@ -23,14 +24,40 @@ const tabs: Record<string, { label: string; icon: LucideIcon }> = {
 
 /** Botão central fica entre a 2ª e a 3ª aba. */
 const CENTER_AFTER = 1;
-const CENTER_SIZE = 58;
+const CENTER_SIZE = 54;
+/** Altura da pílula flutuante (sem a área segura). */
+const BAR_HEIGHT = 62;
+
+/** iPhone com indicador de início: a área segura (34 pt) deixava a pílula alta demais. */
+const IOS_INDICATOR_OVERLAP = 18;
+
+/**
+ * Distância da pílula até a borda de baixo, igual nas duas plataformas (~16 pt nos aparelhos atuais).
+ * - iOS: a pílula pode avançar sobre a área segura e fica logo acima do indicador de início, como no Instagram.
+ * - Android: respeita a área segura inteira, porque com os 3 botões de navegação ela é a própria barra de botões.
+ */
+function barBottom(insetBottom: number) {
+  if (Platform.OS === 'ios' && insetBottom > 0) return Math.max(insetBottom - IOS_INDICATOR_OVERLAP, space.md);
+  return Math.max(insetBottom, space.md);
+}
+
+/**
+ * Espaço que o fim de uma tela de aba precisa deixar livre, porque a barra flutua por cima do conteúdo.
+ * Use no `paddingBottom` do conteúdo rolável de Início, Buscar, Favoritos e Menu.
+ */
+export function useTabBarInset() {
+  const insets = useSafeAreaInsets();
+  return BAR_HEIGHT + barBottom(insets.bottom) + space.lg;
+}
 
 /**
  * Barra inferior própria: Início · Buscar · Anunciar · Favoritos · Menu.
- * Anunciar não é uma aba: abre o fluxo de anúncio como modal. Troca de aba não anima (skill expo-animation).
+ * Pílula flutuante (como a do Instagram): solta das bordas, cantos redondos e sombra, por cima do conteúdo.
+ * Anunciar não é uma aba: abre o fluxo de anúncio como modal e sai um pouco acima da pílula.
+ * Troca de aba não anima o conteúdo (skill expo-animation).
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { ids } = useFavorites();
   const notices = useNoticesSummary().data?.naoLidos ?? 0;
 
@@ -38,7 +65,12 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
     <View
       style={[
         styles.bar,
-        { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, space.sm) },
+        {
+          bottom: barBottom(insets.bottom),
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          shadowOpacity: scheme === 'dark' ? 0.45 : 0.12,
+        },
       ]}
       accessibilityRole="tablist">
       {state.routes.map((route, index) => {
@@ -79,7 +111,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 /**
  * Ícone e rótulo da aba. A troca de estado é um cruzamento curto (180 ms, ease-out) entre a versão
  * apagada e a ativa, que ainda cresce de 0,88 para 1. Só transform, opacidade e cor, na thread de UI.
- * Com "reduzir movimento", fica só o cruzamento, sem escala.
+ * A aba ativa ganha uma cápsula vermelha suave por trás. Com "reduzir movimento", fica só o cruzamento, sem escala.
  */
 function TabIcon({
   name,
@@ -110,9 +142,11 @@ function TabIcon({
   const labelStyle = useAnimatedStyle(() => ({
     color: interpolateColor(progress.get(), [0, 1], [colors.muted, colors.red]),
   }));
+  const highlightStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
   return (
     <>
+      <Animated.View pointerEvents="none" style={[styles.highlight, { backgroundColor: colors.redTint }, highlightStyle]} />
       <View style={styles.icon}>
         <Animated.View style={[StyleSheet.absoluteFill, idleStyle]}>
           <Icon size={24} color={colors.muted} strokeWidth={1.9} />
@@ -163,7 +197,7 @@ function HouseFilled({ color, door }: { color: string; door: string }) {
 function AnnounceButton() {
   const { colors } = useTheme();
   return (
-    <View style={styles.item}>
+    <View style={[styles.item, styles.centerItem]}>
       <PressableScale
         scaleTo={0.92}
         onPress={() => {
@@ -185,11 +219,22 @@ function AnnounceButton() {
 
 const styles = StyleSheet.create({
   bar: {
+    position: 'absolute',
+    left: space.lg,
+    right: space.lg,
+    height: BAR_HEIGHT,
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: space.sm,
+    alignItems: 'center',
+    paddingHorizontal: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 18,
+    elevation: 12,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 3, minHeight: 50 },
+  item: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  highlight: { position: 'absolute', top: 6, bottom: 6, left: 2, right: 2, borderRadius: radius.pill },
   icon: { width: 24, height: 24 },
   label: { fontSize: 11, lineHeight: 14 },
   center: {
@@ -199,12 +244,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
-    marginTop: -CENTER_SIZE / 2 - 6,
+    marginTop: -CENTER_SIZE / 2 + 2,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 8,
   },
+  centerItem: { justifyContent: 'flex-end', paddingBottom: 7 },
   centerLabel: { fontFamily: fonts.bold },
   badge: {
     position: 'absolute',

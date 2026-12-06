@@ -43,6 +43,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { Button } from '@/components/button';
 import { showDialog } from '@/components/dialog';
 import { Skeleton } from '@/components/skeleton';
+import { useTabBarInset } from '@/components/tab-bar';
 import { company, formatPhone } from '@/data/company';
 import { useAccount, useAccountPhotoUri } from '@/hooks/use-account';
 import { useNoticesSummary } from '@/hooks/use-notices';
@@ -130,6 +131,7 @@ function confirmLogout() {
 export function MenuScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   // A linha "Servidor" é só de desenvolvimento: no app publicado parece tela de teste para quem usa e para o revisor.
   const status = useQuery({
     queryKey: ['status'],
@@ -153,7 +155,7 @@ export function MenuScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.sm }]}>
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + space.sm, paddingBottom: tabBarInset }]}>
       <AppText variant="display" accessibilityRole="header">
         Menu
       </AppText>
