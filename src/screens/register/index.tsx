@@ -20,6 +20,8 @@ import Animated, {
   cancelAnimation,
   FadeIn,
   ReduceMotion,
+  useAnimatedKeyboard,
+  useAnimatedStyle,
   useSharedValue,
   withSequence,
   withSpring,
@@ -104,6 +106,15 @@ export function Register() {
   const [created, setCreated] = useState(false);
   // Conta Apple criada: etapa final opcional (criar senha, trocar o e-mail oculto).
   const [accessStep, setAccessStep] = useState(false);
+
+  // Android desenha atrás das barras (edge-to-edge) e não encolhe a janela com o teclado: a tela sobe pela altura
+  // dele, o rodapé fica à vista e a página, menor, rola até o campo em foco. No iPhone quem faz isso é o
+  // KeyboardAvoidingView. A altura do teclado inclui a barra de navegação, que o rodapé já reserva.
+  const keyboard = useAnimatedKeyboard();
+  const bottomInset = insets.bottom;
+  const keyboardSpace = useAnimatedStyle(() => ({
+    paddingBottom: Platform.OS === 'android' ? Math.max(keyboard.height.get() - bottomInset, 0) : 0,
+  }));
 
   const versions = useQuery({ queryKey: ['terms-versions'], queryFn: ({ signal }) => accountApi.termsVersions(signal) });
   const socialInfo = useQuery({
@@ -449,6 +460,7 @@ export function Register() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: colors.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Animated.View style={[styles.root, keyboardSpace]}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <AppText variant="label" color="muted" style={styles.flex}>
@@ -550,6 +562,7 @@ export function Register() {
           </Pressable>
         ) : null}
       </View>
+      </Animated.View>
     </KeyboardAvoidingView>
   );
 }
