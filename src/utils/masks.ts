@@ -3,6 +3,8 @@
  * então validação e envio à API não precisam desfazer pontos e traços.
  */
 
+import { cleanDocument, formatDocument } from '@/utils/document';
+
 export type Mask = 'thousands' | 'money' | 'cep' | 'plate' | 'cpf' | 'cnpj' | 'cpfCnpj' | 'phone' | 'date';
 
 export const onlyDigits = (value: string) => value.replace(/\D/g, '');
@@ -29,10 +31,19 @@ function pattern(value: string, mold: string) {
 export const formatCep = (value: string) => pattern(value, '#####-###');
 export const formatDateBr = (value: string) => pattern(value, '##/##/####');
 export const formatCpf = (value: string) => pattern(value, '###.###.###-##');
-export const formatCnpj = (value: string) => pattern(value, '##.###.###/####-##');
-/** CPF até 11 dígitos; a partir do 12º vira CNPJ. */
-export const formatCpfCnpj = (value: string) =>
-  onlyDigits(value).length > 11 ? formatCnpj(value) : formatCpf(value);
+/** CNPJ com letras e números (alfanumérico da Receita) ou só números. */
+export function formatCnpj(value: string) {
+  const doc = cleanDocument(value);
+  let out = '';
+  let index = 0;
+  for (const char of '##.###.###/####-##') {
+    if (index >= doc.length) break;
+    out += char === '#' ? doc[index++] : char;
+  }
+  return out;
+}
+/** CPF até 11 dígitos; com letra ou a partir da 12ª posição vira CNPJ. */
+export const formatCpfCnpj = formatDocument;
 /** Fixo (10 dígitos) ou celular (11). */
 export const formatPhone = (value: string) =>
   onlyDigits(value).length > 10 ? pattern(value, '(##) #####-####') : pattern(value, '(##) ####-####');
@@ -44,6 +55,8 @@ const maxDigits: Partial<Record<Mask, number>> = { date: 8, cep: 8, cpf: 11, cnp
 /** Valor guardado a partir do que foi digitado. */
 export function cleanMasked(mask: Mask, typed: string) {
   if (mask === 'plate') return formatPlate(typed);
+  // CNPJ alfanumérico: guarda letras (maiúsculas) e números.
+  if (mask === 'cnpj' || mask === 'cpfCnpj') return cleanDocument(typed);
   const limit = maxDigits[mask];
   // Zero à esquerda só some em números (50.000); em CEP, CPF, telefone e data ele faz parte do valor.
   const numeric = mask === 'thousands' || mask === 'money';

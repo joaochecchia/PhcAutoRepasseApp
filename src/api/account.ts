@@ -1,6 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { cleanDocument } from '@/utils/document';
 import { digitsToIsoDate, isoDateToDigits, onlyDigits } from '@/utils/masks';
 
 import type { UploadFile } from './announce';
@@ -53,7 +54,8 @@ export function draftFromProfile(profile: UserProfile): AccountDraft {
     cpf: onlyDigits(profile.cpf ?? ''),
     // O formulário guarda a data como DDMMAAAA (máscara); o servidor usa AAAA-MM-DD.
     dataNascimento: isoDateToDigits(profile.dataNascimento),
-    cnpj: onlyDigits(profile.cnpj ?? ''),
+    // CNPJ alfanumérico: letras e números, sem pontuação.
+    cnpj: cleanDocument(profile.cnpj ?? ''),
     razaoSocial: profile.razaoSocial ?? '',
   };
   for (const [key, value] of Object.entries(profile.endereco ?? {})) draft[`endereco.${key}`] = value ?? '';
@@ -69,7 +71,7 @@ function personFields(values: AccountDraft) {
     telefone: onlyDigits(values.telefone ?? ''),
     cpf: pf ? onlyDigits(values.cpf ?? '') : undefined,
     dataNascimento: pf ? (digitsToIsoDate(onlyDigits(values.dataNascimento ?? '')) ?? undefined) : undefined,
-    cnpj: pf ? undefined : onlyDigits(values.cnpj ?? ''),
+    cnpj: pf ? undefined : cleanDocument(values.cnpj ?? ''),
     razaoSocial: pf ? undefined : values.razaoSocial?.trim(),
     endereco: addressFromDraft(values),
   };

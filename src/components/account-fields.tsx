@@ -9,6 +9,7 @@ import { ChoiceRow } from '@/components/choice-row';
 import { TextField } from '@/components/text-field';
 import { useTheme } from '@/hooks/use-theme';
 import { space } from '@/theme';
+import { isValidCnpj, isValidCpf } from '@/utils/document';
 import { cleanMasked, digitsToIsoDate, displayMasked, maskInput, onlyDigits, type Mask } from '@/utils/masks';
 
 type Change = (key: string, value: string) => void;
@@ -242,10 +243,14 @@ export function validateAccount(values: AccountDraft, options: { address: boolea
   const phone = onlyDigits(values.telefone ?? '');
   if (phone.length < 10) errors.telefone = 'Informe o telefone com DDD.';
   if (pj) {
-    if (onlyDigits(values.cnpj ?? '').length !== 14) errors.cnpj = 'O CNPJ tem 14 números.';
+    const cnpj = values.cnpj ?? '';
+    if (cnpj.length !== 14) errors.cnpj = 'O CNPJ tem 14 posições.';
+    else if (!isValidCnpj(cnpj)) errors.cnpj = 'CNPJ inválido. Confira os números e as letras.';
     if (required(values, 'razaoSocial')) errors.razaoSocial = 'Informe a razão social.';
   } else {
-    if (onlyDigits(values.cpf ?? '').length !== 11) errors.cpf = 'O CPF tem 11 números.';
+    const cpf = onlyDigits(values.cpf ?? '');
+    if (cpf.length !== 11) errors.cpf = 'O CPF tem 11 números.';
+    else if (!isValidCpf(cpf)) errors.cpf = 'CPF inválido. Confira os números.';
     const iso = digitsToIsoDate(onlyDigits(values.dataNascimento ?? ''));
     if (!iso) errors.dataNascimento = 'Informe a data no formato DD/MM/AAAA.';
     else if (iso > new Date().toISOString().slice(0, 10)) errors.dataNascimento = 'A data de nascimento não pode ser no futuro.';

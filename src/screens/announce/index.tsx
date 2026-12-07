@@ -116,7 +116,7 @@ import {
   summarize,
   type StageCheck,
 } from "./stage-check";
-import { ProgressSegment, resist, StagePage } from "./stage-pager";
+import { ProgressSegment, resist, StagePage } from "@/components/stage-pager";
 
 const stages = [
   "Tipo de anúncio",

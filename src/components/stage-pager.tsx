@@ -14,7 +14,7 @@ export function resist(overflow: number) {
 }
 
 /**
- * Uma etapa do anúncio como página do paginador. `position` é a etapa visível em páginas, contínua
+ * Uma etapa (anúncio, cadastro) como página do paginador. `position` é a etapa visível em páginas, contínua
  * durante o arraste: a página só lê a distância até ela, então trocar quais etapas estão montadas
  * não move nada na tela.
  */
