@@ -1,3 +1,4 @@
+import { File } from 'expo-file-system';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
@@ -314,4 +315,37 @@ export async function upload<T>(
 /** Atalho para leituras públicas. */
 export function getJson<T>(path: string, params?: Query, init?: { signal?: AbortSignal; timeoutMs?: number }) {
   return request<T>(path, { params, signal: init?.signal, timeoutMs: init?.timeoutMs });
+}
+
+/**
+ * Baixa um arquivo que pede a sessão (ex.: PDF do laudo) direto para o disco, sem passar o conteúdo pelo JS. Se o
+ * servidor recusar o token (HTTP 401), renova a sessão uma vez e tenta de novo, como o request.
+ */
+export async function downloadPrivateFile(path: string, destination: File, accept: string): Promise<File> {
+  let token = sessionStore.accessToken();
+  if (!token && (await renewSession())) token = sessionStore.accessToken();
+  if (!token) throw new ApiError('Entre na sua conta para continuar.', 401);
+  const attempt = (accessToken: string | null) =>
+    File.downloadFileAsync(`${apiBase}${path}`, destination, {
+      headers: { ...appHeaders, Accept: accept, ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+      idempotent: true,
+    });
+  try {
+    return await attempt(token);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    if (!/HTTP 401\b/.test(message)) throw downloadError(message);
+    if (!(await renewSession())) throw new ApiError('Sua sessão terminou. Entre novamente.', 401);
+    try {
+      return await attempt(sessionStore.accessToken());
+    } catch (retry) {
+      throw downloadError(retry instanceof Error ? retry.message : '');
+    }
+  }
+}
+
+function downloadError(detail: string) {
+  const status = Number(/HTTP (\d{3})/.exec(detail)?.[1] ?? 0) || null;
+  if (status) return new ApiError(messageFrom(null, status), status);
+  return new ApiError(`Não foi possível baixar o arquivo. Confira a internet e tente de novo.${devDetail(detail)}`, null);
 }

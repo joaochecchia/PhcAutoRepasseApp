@@ -170,6 +170,8 @@ function Navigation({ signedIn }: { signedIn: boolean }) {
             <Stack.Screen name="comprar/[id]" options={{ presentation: 'modal', title: 'Comprar veículo', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="minhas-compras/index" options={{ title: 'Minhas compras', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="minhas-compras/[id]" options={{ title: 'Compra', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="consultas-completas/index" options={{ title: 'Consultas completas', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="consultas-completas/[id]" options={{ title: 'Consulta completa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="tabela-fipe" options={{ title: 'Tabela FIPE', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="consulta-placa" options={{ title: 'Consulta por placa', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="patio" options={{ title: 'Pátio PHC Auto', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />

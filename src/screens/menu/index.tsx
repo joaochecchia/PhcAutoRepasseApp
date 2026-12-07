@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Clock,
   CreditCard,
+  FileSearch,
   FileText,
   Flag,
   ImageUp,
@@ -70,6 +71,7 @@ function accountItems(unreadNotices: number): Item[] {
     { icon: Clock, label: 'Fila de espera', onPress: () => router.push('/fila-espera') },
     { icon: BellRing, label: 'Notificações', onPress: () => router.push('/notificacoes' as Href) },
     { icon: ShoppingBag, label: 'Minhas compras', onPress: () => router.push('/minhas-compras' as Href) },
+    { icon: FileSearch, label: 'Consultas completas', onPress: () => router.push('/consultas-completas' as Href) },
   ];
 }
 

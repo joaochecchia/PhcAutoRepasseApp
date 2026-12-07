@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { BatteryCharging, CarFront, ScanSearch, ShieldCheck } from 'lucide-react-native';
+import { BatteryCharging, CarFront, ChevronRight, FileSearch, ScanSearch, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
+import { fullReportsApi, fullReportsQueryKey } from '@/api/full-reports';
 import { normalizePlate, platesApi, type PlateData, type PlateQuota } from '@/api/plates';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -14,7 +15,8 @@ import { StateView } from '@/components/state-view';
 import { PlateField } from '@/components/plate-field';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, space, touch } from '@/theme';
+import { SiteNotice } from '@/screens/full-reports/status';
 import { formatCents } from '@/utils/format';
 
 const integer = new Intl.NumberFormat('pt-BR');
@@ -56,6 +58,9 @@ export function PlateLookupScreen() {
   const [plate, setPlate] = useState('');
   const [inputError, setInputError] = useState<string | null>(null);
   const quota = useQuery({ queryKey: ['plate-quota'], queryFn: platesApi.quota, enabled: signedIn, staleTime: 0 });
+  // Atalho para o histórico só quando a conta já tem consultas completas: não é convite para comprar.
+  const fullReports = useQuery({ queryKey: fullReportsQueryKey, queryFn: ({ signal }) => fullReportsApi.list(signal), enabled: signedIn });
+  const fullReportCount = fullReports.data?.length ?? 0;
   // A resposta já traz o uso do mês atualizado (cota).
   const lookup = useMutation({ mutationFn: platesApi.lookup });
   const result = lookup.data?.dados ?? null;
@@ -109,6 +114,27 @@ export function PlateLookupScreen() {
             {shownQuota ? quotaText(shownQuota) : quota.isError ? 'Não foi possível ver suas consultas do mês.' : 'Conferindo suas consultas do mês…'}
           </AppText>
         </View>
+
+        {fullReportCount > 0 ? (
+          <Pressable
+            onPress={() => router.push('/consultas-completas' as Href)}
+            accessibilityRole="button"
+            accessibilityLabel={`Minhas consultas completas, ${fullReportCount}`}
+            accessibilityHint="Abre o histórico com os laudos"
+            style={({ pressed }) => [styles.history, { backgroundColor: pressed ? colors.subtle : colors.surface, borderColor: colors.border }]}>
+            <FileSearch size={20} color={colors.text} />
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong">Minhas consultas completas</AppText>
+              <AppText variant="caption" color="muted">
+                {fullReportCount === 1 ? '1 consulta' : `${fullReportCount} consultas`}, com o laudo e o PDF
+              </AppText>
+            </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </Pressable>
+        ) : null}
+
+        {/* Fora do resultado: informa, sem link, onde a consulta completa é feita. */}
+        <SiteNotice />
 
         {lookup.isError ? (
           <Notice
@@ -301,6 +327,15 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   content: { padding: space.lg, gap: space.lg },
   card: { padding: space.lg, borderRadius: radius.lg, borderWidth: 2, gap: space.md },
+  history: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.lg,
+    minHeight: touch,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   empty: { alignItems: 'center', gap: space.sm, padding: space.xl, borderRadius: radius.lg, borderWidth: 1, borderStyle: 'dashed' },
   result: { padding: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
