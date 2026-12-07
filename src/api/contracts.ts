@@ -286,8 +286,11 @@ export type WaitlistOrder = Omit<WaitlistRequest, 'cidade' | 'uf' | 'alcance'> &
 
 export type AccountNotice = {
   id: string;
-  /** DENUNCIA: denúncia nova, só para ADMIN e DONO. MODERACAO: foto do anúncio ou do lote recusada. */
-  tipo: 'FILA_ESPERA' | 'CHAT' | 'DENUNCIA' | 'MODERACAO';
+  /**
+   * DENUNCIA: denúncia nova, só para ADMIN e DONO. MODERACAO: foto do anúncio ou do lote recusada. QUEDA_PRECO: um
+   * anúncio que a pessoa viu ficou mais barato do que ela viu.
+   */
+  tipo: 'FILA_ESPERA' | 'CHAT' | 'DENUNCIA' | 'MODERACAO' | 'QUEDA_PRECO';
   titulo: string;
   detalhe: string | null;
   /** Caminho interno do site (/anuncio/<id>, /lote/<id>, /meus-anuncios/editar/<id>...); `noticeRoute` traduz para o app. */

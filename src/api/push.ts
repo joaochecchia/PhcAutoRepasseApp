@@ -11,12 +11,18 @@ import { secureStorage } from './secure-storage';
  * Tipos de aviso que o backend manda por push (AvisosUsuario.Tipo) e SISTEMA, os alertas de serviços fora do ar.
  * O servidor só manda SISTEMA e DENUNCIA (denúncia nova) para contas ADMIN e DONO.
  */
-export type PushKind = 'CHAT' | 'FILA_ESPERA' | 'MODERACAO' | 'DENUNCIA' | 'SISTEMA';
+export type PushKind = 'CHAT' | 'FILA_ESPERA' | 'QUEDA_PRECO' | 'MODERACAO' | 'DENUNCIA' | 'SISTEMA';
 export type PushPrefs = Record<PushKind, boolean>;
 
 export const pushKinds: { kind: PushKind; label: string; hint: string; channel: string; staffOnly?: boolean }[] = [
   { kind: 'CHAT', label: 'Mensagens', hint: 'Quando um comprador ou vendedor mandar mensagem numa conversa sua sobre um anúncio.', channel: 'mensagens' },
   { kind: 'FILA_ESPERA', label: 'Fila de espera', hint: 'Quando for anunciado um veículo que combina com um pedido seu na fila de espera.', channel: 'fila-espera' },
+  {
+    kind: 'QUEDA_PRECO',
+    label: 'Queda de preço',
+    hint: 'Quando um anúncio que você viu com a conta conectada ficar mais barato do que o preço que você viu.',
+    channel: 'queda-preco',
+  },
   // O backend manda este tipo pelo canal "avisos" (sem canal próprio), criado à parte em ensurePushChannels.
   {
     kind: 'MODERACAO',
@@ -54,7 +60,7 @@ export type PushStatus = {
 };
 
 const KEYS = { token: 'phc.push.token', prefs: 'phc.push.prefs' } as const;
-const defaultPrefs: PushPrefs = { CHAT: true, FILA_ESPERA: true, MODERACAO: true, DENUNCIA: true, SISTEMA: true };
+const defaultPrefs: PushPrefs = { CHAT: true, FILA_ESPERA: true, QUEDA_PRECO: true, MODERACAO: true, DENUNCIA: true, SISTEMA: true };
 
 export const pushApi = {
   register: (body: { token: string; plataforma: 'ios' | 'android'; tipos: PushKind[] }) =>
