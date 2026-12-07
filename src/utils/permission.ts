@@ -18,24 +18,33 @@ type Explanation = {
 
 const device = Platform.OS === 'ios' ? (Platform.isPad ? 'o iPad' : 'o iPhone') : 'o Android';
 
+/** O sistema não pergunta mais: avisa e oferece os ajustes do aparelho, o único lugar que ainda libera. */
+async function showBlocked(blocked: Explanation['blocked']) {
+  const choice = await showPermissionSheet({ ...blocked, primary: 'Abrir ajustes', secondary: 'Agora não' });
+  if (choice === 'primary') Linking.openSettings();
+  // Sem a folha, o alerta do sistema ainda avisa e leva aos ajustes.
+  if (choice === 'unshown') {
+    Alert.alert(blocked.title, blocked.message, [
+      { text: 'Agora não', style: 'cancel' },
+      { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+    ]);
+  }
+}
+
 /**
  * O pedido de permissão do sistema não aceita tema nem texto do app. Por isso a explicação vem antes, numa folha
- * do PHC Auto, e leva direto ao pedido do sistema, onde a pessoa permite ou não. Recusada de vez, oferece abrir os
- * ajustes. Devolve true quando o recurso pode ser usado agora.
+ * do PHC Auto, e leva direto ao pedido do sistema, onde a pessoa permite ou não. Devolve true quando o recurso pode
+ * ser usado agora.
+ *
+ * Todo toque mostra alguma coisa: enquanto o sistema ainda pergunta, a explicação e o pedido aparecem de novo; quando
+ * ele não pergunta mais, a folha que leva aos ajustes. Isso vale também logo depois de "Não permitir", porque o iPhone
+ * nunca repete o pedido e o Android, depois de duas recusas, devolve "negado" sem mostrar nada.
  */
 async function askWithExplanation(options: Explanation): Promise<boolean> {
   const current = await options.get();
   if (current.granted) return true;
   if (!current.canAskAgain) {
-    const choice = await showPermissionSheet({ ...options.blocked, primary: 'Abrir ajustes', secondary: 'Agora não' });
-    if (choice === 'primary') Linking.openSettings();
-    // Sem a folha, o alerta do sistema ainda avisa e leva aos ajustes.
-    if (choice === 'unshown') {
-      Alert.alert(options.blocked.title, options.blocked.message, [
-        { text: 'Agora não', style: 'cancel' },
-        { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-      ]);
-    }
+    await showBlocked(options.blocked);
     return false;
   }
   const choice = await showPermissionSheet({
@@ -43,9 +52,13 @@ async function askWithExplanation(options: Explanation): Promise<boolean> {
     primary: 'Continuar',
     note: `Em seguida, ${device} pergunta se você permite.`,
   });
-  // A explicação é opcional: se a folha não apareceu, segue direto para o pedido do sistema.
+  // A explicação é opcional: se a folha não apareceu, segue direto para o pedido do sistema. Fechada pelo voltar do
+  // Android, não pede nada agora; o próximo toque mostra a explicação outra vez.
   if (choice === 'secondary') return false;
-  return (await options.request()).granted;
+  const answer = await options.request();
+  if (answer.granted) return true;
+  if (!answer.canAskAgain) await showBlocked(options.blocked);
+  return false;
 }
 
 /** Câmera para fotografar. `purpose` completa a frase: "Para fotografar o veículo direto pelo app." */

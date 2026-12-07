@@ -56,7 +56,11 @@ export function ProfilePhotoPicker({
     try {
       let result: ImagePicker.ImagePickerResult;
       if (source === 'camera') {
-        if (!(await ensureCameraPermission('tirar sua foto de perfil'))) return;
+        if (!(await ensureCameraPermission('tirar sua foto de perfil'))) {
+          // A galeria não depende da câmera: sem este aviso, quem recusou achava que a foto não funcionava.
+          setError('Sem acesso à câmera. Você ainda pode escolher uma foto da galeria.');
+          return;
+        }
         result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], exif: false, quality: 1 });
       } else {
         // Sem recorte: assim o iOS usa o seletor de fotos atual, que não pede permissão. A foto aparece num círculo
