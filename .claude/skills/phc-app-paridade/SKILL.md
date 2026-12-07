@@ -58,6 +58,7 @@ Ao concluir uma tela, marque-a aqui (`[x]` pronta, `[~]` existe mas está incomp
 | [~] | Meu plano: plano em vigor, validade, limites e uso, benefícios, avisos; desligar renovação e reembolso | `PlansPage` | `plansApi.mine`, `myAdsApi.quota` | Menu › Meu plano (`/planos`) |
 | [~] | Comprar veículo pelo app | `VehicleCheckout` | `salesApi` | modal `/comprar/[id]` |
 | [~] | Minhas compras | `PurchasesPage` | `salesApi` | Menu (`/minhas-compras`) |
+| [~] | Histórico de consultas completas: lista, andamento das bases, laudo e PDF (sem compra, sem preço) | `FullReportList`, `FullReportDetail` | `fullReportsApi` | Menu › Consultas completas (`/consultas-completas`) |
 
 Cartão (18/11/2026, pedido do usuário): o app troca os dados do cartão pelo token direto na Cielo (Silent Order Post por `fetch`, `src/api/cielo.ts`) e roda a confirmação do banco (script MPI do 3DS) numa WebView com a URL da loja como origem (`src/hooks/use-card-payment.tsx`). O número do cartão nunca passa pelo backend da PHC. Desde 18/11/2026 o cartão no app serve só à compra de veículo (bem físico, permitido nas duas lojas). Planos: ver AGENTS.md › Assinaturas e lojas.
 

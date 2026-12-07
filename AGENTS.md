@@ -126,6 +126,8 @@ Depois abra a tela no Expo Go ou emulador, em claro e escuro, e confira os estad
 
 Resolvido em 10/11/2026 com o **modo app** do backend (cabeçalho `X-PHC-Cliente: app`, tokens no corpo, sessão deslizante de 90 dias, Google com código de uso único e PKCE). Detalhes e limites na skill `phc-app-api`.
 
+**Sessão não cai ao atualizar o app (07/12/2026).** Depois de uma atualização pela Play a pessoa saiu da conta e o login pediu o código. Duas proteções: (1) no app, falha ao ler o armazenamento seguro não é o mesmo que não ter sessão. `secureStorage.read` tenta 3 vezes e lança `StorageUnavailableError`; nesse caso `restore()` mostra o login sem apagar nada (`markUnreadable`) e `renewSession` trata como falta de rede. Só apague a sessão guardada quando a leitura funcionou e voltou vazia. (2) No backend (`RefreshTokenService`), se o app reenviar o refresh anterior porque não recebeu a resposta da renovação (app encerrado pela atualização, rede caiu), o servidor revoga o sucessor nunca usado e emite outro, em vez de revogar a família.
+
 **O app exige conta (04/12/2026).** Sem sessão, a primeira tela é o login (`/entrar`), que também é a vitrine da marca: foto do `hero.jpg` em movimento lento no topo e o formulário numa folha por cima. Em `src/app/_layout.tsx`, as rotas da conta ficam em `Stack.Protected` com `redirectTo="/entrar"`; só `entrar`, `auth`, `cadastro` e `redefinir-senha` ficam de fora (o cadastro com a Apple termina numa etapa própria já com a sessão aberta, e a troca de senha encerra a sessão e ainda mostra a confirmação). A navegação só monta depois de ler o armazenamento seguro (`restoring` em `session-store.ts`), então a home não pisca para quem cai no login. Sair da conta ou a sessão cair leva ao login sozinho; os `router.push('/entrar')` que restam nas telas só servem para quem chega a elas sem sessão. No backend a restrição de visitante do site continua desligada para o app (`ANUNCIOS_VISITANTE_RESTRINGIR_APP=false`), porque as versões já publicadas não exigem login.
 
 ## Pontos em aberto
@@ -135,7 +137,7 @@ Decisões que ainda precisam do usuário. Não as presuma resolvidas.
 1. **Chat em tempo real.** O WebSocket do backend só aceita as origens configuradas em `APP_CORS_ALLOWED_ORIGINS`. Pode ser preciso ajustar o backend para o app.
 2. **Pagamento com cartão.** A tokenização e o 3DS da Cielo usam scripts de navegador; no app provavelmente rodam numa WebView.
 3. ~~Assinatura de planos nas lojas~~ — **decidido em 18/11/2026** (ver "Assinaturas e lojas").
-4. **Consulta completa por placa.** Modelo decidido em 26/11/2026 (ver "Consulta completa por placa"); falta o site vender e o backend expor as consultas compradas.
+4. ~~Consulta completa por placa~~ — **histórico no app em 07/12/2026** (ver "Consulta completa por placa").
 
 ## Assinaturas e lojas
 
@@ -147,9 +149,13 @@ Decisão do usuário em 18/11/2026: o app é **só de consumo** dos planos, no A
 - Compra de **veículo** (bem físico) pela Cielo continua no app: as duas lojas exigem meio próprio para bens físicos.
 - Risco conhecido na Apple: a regra 3.1.3(b) pede que itens de assinatura multiplataforma também existam como compra da Apple. App só de consumo e sem nenhuma menção a compra costuma passar, mas a decisão é do revisor. Se a Apple exigir, as saídas são compra da Apple (StoreKit) ou, no Brasil, o link externo com a compra da Apple lado a lado (regras de junho de 2026).
 
-## Consulta completa por placa (planejada)
+## Consulta completa por placa
 
-Decisão do usuário em 26/11/2026, para quando a busca completa existir no site. Ainda não implementada.
+Decisão do usuário em 26/11/2026. O site vende a consulta completa (Cielo + Direct Data, um laudo só) desde 27/11/2026; o app ganhou o histórico em 07/12/2026, no mesmo modelo dos planos.
+
+**Como está no app (07/12/2026):** Menu › Consultas completas (`/consultas-completas`, `src/screens/full-reports/`) lista as consultas da conta (placa, data, situação, sem preço). O detalhe mostra a situação, o andamento das três bases (atualiza a cada 5 s enquanto consulta) e, concluída, o laudo no layout do app e o botão "Baixar laudo em PDF" (baixa com a sessão por `downloadPrivateFile` em `src/api/client.ts` e abre a folha de compartilhar). Com pagamento em aberto, o app troca a mensagem do backend ("Pague o Pix…") por texto neutro (`statusMessage`), não mostra Pix nem boleto e só deixa desistir. A lista e o detalhe mostram um cartão em destaque, sem link nem botão, "As consultas completas são feitas no site phcauto.com" (`SiteNotice`), e o mesmo cartão fica na Consulta por placa, abaixo do campo e fora do resultado (pedido do usuário em 07/12/2026). **Exceção à regra do iPhone:** em 07/12/2026 o usuário decidiu mostrar esse cartão também no iOS, avisado de que ele contraria a 3.1.1/3.1.3 da App Store e pode levar à recusa do app (inclusive dos planos, que seguem a mesma regra). Se a Apple recusar, a correção é voltar a esconder o `SiteNotice` no iOS. A Consulta por placa ganha o atalho "Minhas consultas completas" apenas quando a conta já tem alguma. Endpoints: `GET /placas/consultas-completas`, `GET /{id}`, `POST /{id}/cancelamento`, `GET /{id}/laudo`, `GET /{id}/pdf`.
+
+O texto abaixo é a decisão original; o que diz "vai" já vale.
 
 O site vai vender duas consultas avulsas pagas, cerca de R$ 20 e R$ 50: a **resumida** (respostas sim ou não) e a **detalhada** (todos os campos). No app elas seguem o **mesmo modelo dos planos**: compra só no site, e o app só mostra o que a conta já comprou. Por isso não há biblioteca de compra e tudo continua no Expo Go.
 
