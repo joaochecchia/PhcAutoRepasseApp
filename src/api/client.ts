@@ -187,7 +187,13 @@ let refreshing: Promise<boolean> | null = null;
  */
 export function renewSession(): Promise<boolean> {
   refreshing ??= (async () => {
-    const refreshToken = await sessionStore.refreshToken();
+    let refreshToken: string | null;
+    try {
+      refreshToken = await sessionStore.refreshToken();
+    } catch {
+      // Não deu para ler o aparelho agora: trata como falta de conexão e mantém a sessão guardada.
+      throw new ApiError('Não foi possível ler a sessão deste aparelho. Tente de novo.', null, { reason: 'storage' });
+    }
     if (!refreshToken) {
       await sessionStore.clear();
       return false;

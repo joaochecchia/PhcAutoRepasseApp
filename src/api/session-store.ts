@@ -1,5 +1,7 @@
 import { secureStorage } from './secure-storage';
 
+export { StorageUnavailableError } from './secure-storage';
+
 /**
  * Sessão do app ("sempre conectado").
  *
@@ -48,10 +50,12 @@ export const sessionStore = {
   accessToken() {
     return access && access.expiresAt - 30_000 > Date.now() ? access.token : null;
   },
-  refreshToken: () => secureStorage.get(KEYS.refresh),
+  /** Lança StorageUnavailableError se o aparelho não deixou ler: nesse caso a sessão guardada não pode ser apagada. */
+  refreshToken: () => secureStorage.read(KEYS.refresh),
   deviceToken: () => secureStorage.get(KEYS.device),
+  /** Lança StorageUnavailableError como o refreshToken. */
   async storedUser(): Promise<SessionUser | null> {
-    const raw = await secureStorage.get(KEYS.user);
+    const raw = await secureStorage.read(KEYS.user);
     if (!raw) return null;
     try {
       const user = JSON.parse(raw) as SessionUser;
@@ -71,6 +75,14 @@ export const sessionStore = {
   /** Sessão guardada encontrada ao abrir o app: a renovação vai decidir; até lá, a navegação trata como logado. */
   markRestoring() {
     if (state.status === 'loading') emit({ status: 'loading', restoring: true });
+  },
+  /**
+   * O aparelho não deixou ler a sessão guardada nesta abertura: mostra o login, mas não apaga nada. Na próxima
+   * abertura a leitura costuma funcionar e a pessoa continua conectada; se ela entrar antes, a sessão nova substitui.
+   */
+  markUnreadable() {
+    access = null;
+    emit({ status: 'anonymous' });
   },
   /** Sem rede ao abrir o app: mostra a pessoa como logada e renova quando a conexão voltar. */
   restoreOffline(user: SessionUser) {

@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { renewSession } from '@/api/client';
-import { sessionStore } from '@/api/session-store';
+import { sessionStore, type SessionUser } from '@/api/session-store';
 
 /**
  * Restaura a sessão ao abrir o app e a renova ao voltar do segundo plano. Cada renovação empurra o prazo de 90 dias
@@ -12,8 +12,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     async function restore() {
-      const user = await sessionStore.storedUser();
-      if (!(await sessionStore.refreshToken()) || !user) {
+      let user: SessionUser | null;
+      let refresh: string | null;
+      try {
+        user = await sessionStore.storedUser();
+        refresh = await sessionStore.refreshToken();
+      } catch {
+        // Ler falhou não é o mesmo que não ter sessão: apagar aqui tirava a pessoa da conta depois de atualizar o app.
+        if (active) sessionStore.markUnreadable();
+        return;
+      }
+      if (!refresh || !user) {
         if (active) await sessionStore.clear();
         return;
       }

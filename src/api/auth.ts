@@ -113,7 +113,8 @@ export const authApi = {
   async logout() {
     // Antes de encerrar: o aparelho para de receber os avisos desta conta (sem rede, tenta de novo depois).
     await unregisterPush();
-    const refreshToken = await sessionStore.refreshToken();
+    // Sair apaga a sessão do aparelho mesmo se não der para lê-la agora.
+    const refreshToken = await sessionStore.refreshToken().catch(() => null);
     try {
       if (refreshToken) await request('/usuarios/logout', { method: 'POST', body: { refreshToken }, timeoutMs: 5_000 });
     } finally {
