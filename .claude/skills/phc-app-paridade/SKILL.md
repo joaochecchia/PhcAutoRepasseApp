@@ -71,6 +71,7 @@ Visível só para os papéis de admin e dono, conforme `papel` da sessão. As ab
 | [~] | Observabilidade (com os alertas do monitor) | `AdminObservability` | `adminApi.observability` (`GET /admin/observabilidade`) |
 | [~] | Usuários, papéis e assinaturas cortesia | `AdminUsers` | `adminApi` |
 | [~] | Limite de anúncios | `AdminAdLimit` | `adLimitReleaseApi` |
+| [~] | Acesso à API Dev (conceder/retirar, ver e revogar chaves de qualquer conta) | `AdminDevAccess` | `devAccessApi` (`/admin/desenvolvedores`) |
 | [~] | Anúncios impulsionados (lista e painel no detalhe do anúncio) | `AdminBoosts`, `AdBoostPanel` | `boostsApi` |
 | [~] | Banners da página inicial (alimentam o carrossel do Início) | `AdminBanners`, `BannerPreviewFrame` | `adminApi` (banners) |
 | [~] | Promoções de anúncios | `AdminPage` (aba promoções) | `adminApi` (promoções) |

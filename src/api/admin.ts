@@ -325,3 +325,43 @@ export const adminPromotionsApi = {
   all: (busca: string, signal?: AbortSignal) =>
     request<Promotion[]>('/admin/promocoes', { auth: true, signal, params: { busca: busca || undefined } }),
 };
+
+/** API Dev: chave de API sem o segredo (o painel nunca vê a chave completa). */
+export type DevApiKey = {
+  id: string;
+  nome: string;
+  prefixo: string;
+  status: 'ATIVA' | 'EXPIRADA' | 'REVOGADA';
+  criadaEm: string;
+  expiraEm: string;
+  ultimoUsoEm: string | null;
+  ultimoIp: string | null;
+  revogadaEm: string | null;
+  motivoRevogacao: 'PELO_DONO_DA_CHAVE' | 'PELA_EQUIPE' | 'ACESSO_DEV_RETIRADO' | 'VAZAMENTO' | null;
+  usoPorRota: { rota: string; requisicoes: number }[];
+};
+export type DevAccount = {
+  usuarioId: string;
+  nome: string;
+  email: string;
+  papel: string;
+  ativa: boolean;
+  acessoDev: boolean;
+  concedidoEm: string | null;
+  concedidoPorNome: string | null;
+  chavesAtivas: number;
+};
+
+/** Acesso Dev (ADMIN e DONO): conceder/retirar e ver/revogar as chaves de qualquer conta. */
+export const devAccessApi = {
+  /** Sem busca: contas com acesso Dev. Com busca (nome ou e-mail): qualquer conta, até 50. */
+  accounts: (busca: string, signal?: AbortSignal) =>
+    request<DevAccount[]>('/admin/desenvolvedores/contas', { params: busca.trim() ? { busca: busca.trim() } : undefined, auth: true, signal }),
+  grant: (usuarioId: string) => request<DevAccount>(`/admin/desenvolvedores/contas/${enc(usuarioId)}/acesso`, { method: 'PUT', auth: true }),
+  /** Retira o acesso e revoga todas as chaves da conta na hora. */
+  withdraw: (usuarioId: string) =>
+    request<DevAccount>(`/admin/desenvolvedores/contas/${enc(usuarioId)}/acesso`, { method: 'DELETE', auth: true }),
+  keys: (usuarioId: string, signal?: AbortSignal) =>
+    request<DevApiKey[]>(`/admin/desenvolvedores/contas/${enc(usuarioId)}/chaves`, { auth: true, signal }),
+  revokeKey: (chaveId: string) => request<void>(`/admin/desenvolvedores/chaves/${enc(chaveId)}`, { method: 'DELETE', auth: true }),
+};

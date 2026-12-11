@@ -7,6 +7,7 @@ import {
   Flag,
   GalleryHorizontal,
   ImageUp,
+  KeyRound,
   MessagesSquare,
   Rocket,
   TicketPercent,
@@ -40,6 +41,7 @@ const staffEntries: Entry[] = [
   { icon: Rocket, title: 'Impulsionados', detail: 'Anúncios nas vagas de destaque', href: '/admin/impulsos' },
   { icon: GalleryHorizontal, title: 'Banners da tela inicial', detail: 'Carrossel do site e do app', href: '/admin/banners' },
   { icon: MessagesSquare, title: 'Conversas', detail: 'Leitura das conversas para moderação', href: '/admin/conversas' },
+  { icon: KeyRound, title: 'API Dev', detail: 'Acesso Dev das contas e chaves de API', href: '/admin/api-dev' },
 ];
 
 /** Painel administrativo (AdminPage do site): DONO vê tudo; ADMIN, impulsos, banners, conversas e observabilidade. */
@@ -79,8 +81,8 @@ function AdminHub() {
       }>
       <AppText color="muted">
         {owner
-          ? 'Contas e planos, limite de anúncios, promoções, impulsos, banners, denúncias, fotos em revisão, conversas e a saúde do sistema.'
-          : 'Impulsos, banners, denúncias, fotos em revisão, conversas e a saúde do sistema.'}
+          ? 'Contas e planos, limite de anúncios, promoções, impulsos, banners, denúncias, fotos em revisão, conversas, acesso à API Dev e a saúde do sistema.'
+          : 'Impulsos, banners, denúncias, fotos em revisão, conversas, acesso à API Dev e a saúde do sistema.'}
       </AppText>
 
       <AdminSection title="Saúde do sistema">

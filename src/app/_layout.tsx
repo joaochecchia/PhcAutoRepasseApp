@@ -196,6 +196,7 @@ function Navigation({ signedIn }: { signedIn: boolean }) {
             <Stack.Screen name="admin/usuarios/[id]" options={{ title: 'Conta', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="admin/usuarios/novo" options={{ presentation: 'modal', title: 'Novo usuário', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="admin/limite" options={{ title: 'Limite de anúncios', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
+            <Stack.Screen name="admin/api-dev" options={{ title: 'API Dev', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="admin/impulsos" options={{ title: 'Impulsionados', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="admin/promocoes" options={{ title: 'Promoções', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
             <Stack.Screen name="admin/banners/index" options={{ title: 'Banners', headerShadowVisible: false, headerTitleStyle: { color: colors.text } }} />
