@@ -339,6 +339,8 @@ export type DevApiKey = {
   revogadaEm: string | null;
   motivoRevogacao: 'PELO_DONO_DA_CHAVE' | 'PELA_EQUIPE' | 'ACESSO_DEV_RETIRADO' | 'VAZAMENTO' | null;
   usoPorRota: { rota: string; requisicoes: number }[];
+  /** Permissões: "anuncios:leitura", "chat:leitura", "chat:escrita". */
+  escopos?: string[];
 };
 export type DevAccount = {
   usuarioId: string;

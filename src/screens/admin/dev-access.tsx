@@ -21,6 +21,11 @@ import { formatDate, formatDateTime, formatInteger, roleLabels } from './format'
 import { adminStyles, Tag } from './ui';
 
 const accountsKey = ['admin', 'dev-access'] as const;
+const scopeLabels: Record<string, string> = {
+  'anuncios:leitura': 'Anúncios',
+  'chat:leitura': 'Chat: ler',
+  'chat:escrita': 'Chat: responder',
+};
 const statusLabels: Record<DevApiKey['status'], string> = { ATIVA: 'Ativa', EXPIRADA: 'Vencida', REVOGADA: 'Revogada' };
 const revocationLabels: Record<NonNullable<DevApiKey['motivoRevogacao']>, string> = {
   PELO_DONO_DA_CHAVE: 'pela conta',
@@ -192,7 +197,9 @@ function AccountKeys({ usuarioId, onChanged }: { usuarioId: string; onChanged: (
             <View style={styles.headRow}>
               <View style={adminStyles.flex}>
                 <AppText variant="bodyStrong">{chave.nome}</AppText>
-                <AppText variant="caption" color="muted">{chave.prefixo}…</AppText>
+                <AppText variant="caption" color="muted">
+                  {chave.prefixo}…{chave.escopos?.length ? ` · ${chave.escopos.map((e) => scopeLabels[e] ?? e).join(', ')}` : ''}
+                </AppText>
               </View>
               <Tag label={statusLabels[chave.status]} tone={chave.status === 'ATIVA' ? 'good' : 'neutral'} />
             </View>

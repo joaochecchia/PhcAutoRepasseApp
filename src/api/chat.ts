@@ -7,7 +7,15 @@ export type ChatConversation = {
   outroLeuAte: string | null; encerradaEm: string | null; motivoEncerramento: string | null;
 };
 export type ChatBlock = { usuarioId: string; nome: string; criadoEm: string };
-export type ChatMessage = { id: string; conversaId: string; autorId: string; texto: string; enviadaEm: string };
+/** {@code automatica}: enviada pela API Dev (bot da loja), mostrada como "Resposta automática". */
+export type ChatMessage = {
+  id: string;
+  conversaId: string;
+  autorId: string;
+  texto: string;
+  enviadaEm: string;
+  automatica?: boolean;
+};
 export type ChatMessagesPage = { mensagens: ChatMessage[]; temMais: boolean };
 
 export const chatApi = {

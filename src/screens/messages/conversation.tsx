@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useNavigation } from 'expo-router';
-import { Ban, Check, CheckCheck, Lock, SendHorizontal, WifiOff } from 'lucide-react-native';
+import { Ban, Bot, Check, CheckCheck, Lock, SendHorizontal, WifiOff } from 'lucide-react-native';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -299,7 +299,7 @@ export function ConversationScreen({ id }: { id: string }) {
               }
               accessibilityActions={mine ? undefined : [{ name: 'longpress', label: 'Denunciar mensagem' }]}
               onAccessibilityAction={mine ? undefined : (event) => event.nativeEvent.actionName === 'longpress' && reportMessage(item)}
-              accessibilityLabel={`${mine ? 'Você' : other}: ${item.texto}. ${time.format(new Date(item.enviadaEm))}${status ? `. ${deliveryLabels[status]}` : ''}`}
+              accessibilityLabel={`${mine ? 'Você' : other}${item.automatica ? ' (resposta automática)' : ''}: ${item.texto}. ${time.format(new Date(item.enviadaEm))}${status ? `. ${deliveryLabels[status]}` : ''}`}
               style={[
                 styles.bubble,
                 mine ? styles.mine : styles.theirs,
@@ -309,6 +309,14 @@ export function ConversationScreen({ id }: { id: string }) {
               ]}>
               <AppText color={mine ? 'onRed' : 'text'}>{item.texto}</AppText>
               <View style={styles.meta}>
+                {item.automatica ? (
+                  <>
+                    <Bot size={12} color={mine ? colors.onRed : colors.muted} />
+                    <AppText variant="caption" color={mine ? 'onRed' : 'muted'} style={mine ? styles.mineMeta : undefined}>
+                      Resposta automática ·
+                    </AppText>
+                  </>
+                ) : null}
                 <AppText variant="caption" color={mine ? 'onRed' : 'muted'} style={mine ? styles.mineMeta : undefined}>
                   {time.format(new Date(item.enviadaEm))}
                 </AppText>
