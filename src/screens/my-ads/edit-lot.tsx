@@ -183,8 +183,9 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
     setValues((prev) => {
       if (prev[key] === value) return prev;
       const next: Draft = { ...prev, [key]: value };
-      if (key === 'contatoNaoDivulgar' && value === 'true') Object.assign(next, { contatoWhatsapp: 'false', contatoLigacao: 'false' });
-      if ((key === 'contatoWhatsapp' || key === 'contatoLigacao') && value === 'true') next.contatoNaoDivulgar = 'false';
+      // Com WhatsApp e ligação desligados, o lote não divulga contatos (o chat do app continua valendo).
+      if (key === 'contatoWhatsapp' || key === 'contatoLigacao')
+        next.contatoNaoDivulgar = next.contatoWhatsapp === 'true' || next.contatoLigacao === 'true' ? 'false' : 'true';
       return next;
     });
   }
@@ -223,8 +224,6 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
       for (const item of addressFields)
         if (item.required && !(values[`endereco.${item.key}`] || '').trim()) return `Preencha ${item.label.toLowerCase()}.`;
       if ((values['endereco.cep'] || '').length !== 8) return 'Informe os 8 números do CEP.';
-      if (values.contatoNaoDivulgar !== 'true' && values.contatoWhatsapp !== 'true' && values.contatoLigacao !== 'true')
-        return 'Escolha pelo menos um meio de contato.';
     }
     const plates = new Set<string>();
     for (const [index, car] of lotCars.entries()) {
@@ -386,20 +385,11 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
               {field({ key: 'descricao', label: 'Descrição', maxLength: 10000, multiline: true })}
               {field({ key: 'aceitaTroca', label: 'Aceita troca?', kind: 'boolean' })}
               <AppText variant="label">Como compradores podem falar com você?</AppText>
-              <ChoiceRow
-                value={values.contatoNaoDivulgar}
-                options={[
-                  { value: 'true', label: 'Não divulgar contatos' },
-                  { value: 'false', label: 'Divulgar contatos' },
-                ]}
-                onChange={(value) => change('contatoNaoDivulgar', value)}
-              />
-              {values.contatoNaoDivulgar === 'false' ? (
-                <>
-                  {field({ key: 'contatoWhatsapp', label: 'Permitir WhatsApp?', kind: 'boolean' })}
-                  {field({ key: 'contatoLigacao', label: 'Permitir ligação?', kind: 'boolean' })}
-                </>
-              ) : null}
+              {field({ key: 'contatoWhatsapp', label: 'Permitir WhatsApp?', kind: 'boolean' })}
+              {field({ key: 'contatoLigacao', label: 'Permitir ligação?', kind: 'boolean' })}
+              <AppText variant="caption" color="muted">
+                Mesmo sem WhatsApp e ligação, os compradores falam com você pelo chat do app.
+              </AppText>
             </Section>
             <Section title="Localização" note="Na vitrine aparece só a cidade; rua e número ficam privados.">
               {field(addressFields[0], 'endereco.')}

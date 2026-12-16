@@ -78,7 +78,7 @@ Siga a sequência da skill `expo-animation`: primeiro decidir se anima, depois o
 - **Navegação**: transições nativas da pilha; filtros, localização e confirmações em folhas nativas (`formSheet`).
 - **Galeria do anúncio**: deslizar entre fotos e pinçar para ampliar, com gesto contínuo e interrompível.
 - Nada de animação em ações repetidas dezenas de vezes por sessão. Anime só transform e opacidade, na thread de UI.
-- Worklets (`useAnimatedReaction`, `useAnimatedStyle`, gestos) só capturam shared values, números, textos e objetos simples. Nunca capture algo importado de um arquivo que exporta componentes (ex.: uma constante de `benefits.tsx`): o worklet leva o módulo inteiro para a thread de UI e o app cai no iOS e no Android sem mostrar erro (16/12/2026, login). Copie o valor para uma constante numérica local antes.
+- Worklets (`useAnimatedReaction`, `useAnimatedStyle`, gestos) só capturam shared values, números, textos e objetos simples. Nunca capture algo importado de um arquivo que exporta componentes (ex.: uma constante de outro arquivo de tela): o worklet leva o módulo inteiro para a thread de UI e o app cai no iOS e no Android sem mostrar erro (16/12/2026: os cards da foto do login, depois removidos). Copie o valor para uma constante numérica local antes.
 - A apresentação do primeiro acesso (`src/screens/onboarding`) abre uma vez por aparelho para todo mundo, antes da home ou do login (`AppShell` em `src/app/_layout.tsx`); a marca de vista é `SEEN_KEY` em `src/hooks/use-onboarding.ts`.
 
 ## Qualidade

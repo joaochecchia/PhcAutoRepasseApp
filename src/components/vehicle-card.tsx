@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { mediaUrl, privateImageSource } from '@/api/client';
 import type { SearchAd } from '@/api/contracts';
 import { AppText } from '@/components/app-text';
+import { Shimmer } from '@/components/shimmer';
 import { FavoriteButton } from '@/components/favorite-button';
 import { PressableScale } from '@/components/pressable-scale';
 import { Skeleton } from '@/components/skeleton';
@@ -37,6 +38,8 @@ function PromoTag({ ad }: { ad: SearchAd }) {
       <AppText variant="label" color="onRed" style={styles.promoText} numberOfLines={1}>
         {ad.promocao.destaque}
       </AppText>
+      {/* Reflexo metálico de tempos em tempos: chama o olho para a oferta sem piscar. */}
+      <Shimmer tone="color" pause={3400} delay={600} />
     </View>
   );
 }
@@ -151,7 +154,7 @@ export function VehicleCard({ ad, layout = 'tile', width, openLot = true }: Prop
         <Photo ad={ad} style={styles.tilePhoto} />
         <View style={styles.tileOverlay}>
           <View style={styles.tags}>
-            {ad.patrocinado ? <Tag text="Destaque" /> : null}
+            {ad.patrocinado ? <Tag text="Destaque" shine /> : null}
             {ad.loteId ? <Tag text={`Lote · ${ad.loteDisponiveis ?? 0}`} icon /> : null}
           </View>
           {!sold ? <FavoriteButton ad={ad} onImage /> : null}
@@ -196,13 +199,14 @@ function FipeTag() {
   );
 }
 
-function Tag({ text, icon }: { text: string; icon?: boolean }) {
+function Tag({ text, icon, shine }: { text: string; icon?: boolean; shine?: boolean }) {
   return (
     <View style={styles.tag}>
       {icon ? <Layers size={12} color="#fff" /> : null}
       <AppText variant="label" style={styles.tagText}>
         {text}
       </AppText>
+      {shine ? <Shimmer tone="color" pause={3400} /> : null}
     </View>
   );
 }
@@ -267,6 +271,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: 4,
     borderRadius: radius.pill,
+    overflow: 'hidden',
   },
   tagText: { color: '#fff', fontSize: 12 },
   tileBody: { padding: space.md, gap: 2 },
@@ -295,6 +300,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: 3,
     borderRadius: radius.pill,
+    overflow: 'hidden',
   },
   promoText: { fontSize: 11, flexShrink: 1 },
 });

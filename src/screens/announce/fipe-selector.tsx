@@ -44,6 +44,13 @@ type Props = {
    * valor (ele aparece no anúncio publicado). Sem isso, é a consulta paga da Tabela FIPE.
    */
   linkOnly?: boolean;
+  /**
+   * FIPE já vinculada (pela placa ou pelo rascunho): mostra só o resultado e o botão de corrigir à mão, sem as linhas
+   * de marca, ano e modelo vazias, que davam a entender que faltava escolher.
+   */
+  collapsed?: boolean;
+  /** Pedido de corrigir à mão (com `collapsed`): a tela volta a mostrar a escolha na lista. */
+  onManual?: () => void;
 };
 
 export function FipeSelector({
@@ -57,6 +64,8 @@ export function FipeSelector({
   zeroKmAsYear = false,
   hideReference = false,
   linkOnly = false,
+  collapsed = false,
+  onManual,
 }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -194,7 +203,35 @@ export function FipeSelector({
           onAction={() => edition.refetch()}
         />
       ) : null}
-      {edition.data ? (
+      {edition.data && collapsed && reference ? (
+        <>
+          <View
+            style={[
+              styles.confirm,
+              { borderColor: colors.dealBorder, backgroundColor: colors.dealTint },
+            ]}
+          >
+            <AppText variant="bodyStrong" color="deal">
+              FIPE vinculada
+            </AppText>
+            <View style={styles.found}>
+              <AppText variant="bodyStrong">{reference.modelo}</AppText>
+              <AppText color="muted">
+                {`${reference.marca} · ${reference.zeroKm ? "Zero km" : reference.anoModelo}`}
+              </AppText>
+            </View>
+            <AppText color="deal">
+              {`Referência de ${reference.mesReferencia}. O valor e a comparação com o seu preço aparecem no anúncio publicado.`}
+            </AppText>
+          </View>
+          <Button
+            label="Dados errados? Preencher manualmente"
+            variant="secondary"
+            accessibilityHint="Mostra a escolha de marca, ano e modelo na FIPE e a opção de veículo fora da tabela"
+            onPress={onManual}
+          />
+        </>
+      ) : edition.data ? (
         <>
           <AppText color="muted">
             {linkOnly
@@ -445,6 +482,7 @@ function SelectRow({
 
 const styles = StyleSheet.create({
   linking: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  found: { gap: 2 },
   root: { gap: space.md },
   row: {
     minHeight: 68,

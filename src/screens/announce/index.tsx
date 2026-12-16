@@ -16,6 +16,7 @@ import {
   type ScrollViewInstance,
   type StyleProp,
   StyleSheet,
+  TextInput,
   useWindowDimensions,
   View,
   type ViewInstance,
@@ -262,6 +263,9 @@ function message(error: unknown) {
  * ou a conexão pode ter caído). A pergunta "usar os dados ou começar do zero" aparece ao tocar em "Continuar" na
  * conferência dos dados do anunciante, como no site; o formulário então remonta já com a escolha.
  */
+/** Espaço livre entre o fim do campo focado e o topo do teclado, em pt. */
+const KEYBOARD_CLEARANCE = 140;
+
 export function Announce() {
   const { colors } = useTheme();
   const session = useSession();
@@ -381,6 +385,9 @@ function AnnounceForm({
     () => draft?.reference ?? null,
   );
   const [fipeNotice, setFipeNotice] = useState("");
+  // Com a FIPE já vinculada (pela placa ou pelo rascunho), a etapa mostra só o resultado; a escolha na lista e a
+  // opção "fora da FIPE" aparecem quando a pessoa pede para corrigir à mão.
+  const [fipeManual, setFipeManual] = useState(false);
   // Preenchimento pela placa (etapa 0): o que veio da consulta, para avisar e poder desfazer.
   const [plateApplied, setPlateApplied] = useState<PlateSuggestion | null>(null);
   const [plateFilledKeys, setPlateFilledKeys] = useState<string[]>([]);
@@ -390,6 +397,10 @@ function AnnounceForm({
   const { width: windowWidth } = useWindowDimensions();
   /** Rolagem de cada página montada, para levar a pessoa até o campo pendente. */
   const pageScrolls = useRef(new Map<number, ScrollViewInstance>());
+  /** Quanto cada página está rolada, para subir o campo focado acima do teclado a partir de onde ela está. */
+  const pageScrollY = useRef(new Map<number, number>());
+  /** Cartão da placa (etapa 1): com o teclado aberto, ele aparece inteiro, com os botões de buscar e de preencher à mão. */
+  const plateCard = useRef<ViewInstance | null>(null);
   /** Etapa visível em páginas, contínua durante o arraste e as transições. */
   const position = useSharedValue(draft?.stage ?? 0);
   const pageWidth = useSharedValue(windowWidth);
@@ -783,17 +794,17 @@ function AnnounceForm({
   function update(key: string, value: string) {
     setError("");
     clearServerError(key);
-    setValues((current) => ({
-      ...current,
-      [key]: value,
-      ...(key === "contatoNaoDivulgar" && value === "true"
-        ? { contatoWhatsapp: "false", contatoLigacao: "false" }
-        : {}),
-      ...((key === "contatoWhatsapp" || key === "contatoLigacao") &&
-      value === "true"
-        ? { contatoNaoDivulgar: "false" }
-        : {}),
-    }));
+    setValues((current) => {
+      const next = { ...current, [key]: value };
+      // Sem a escolha "divulgar ou não": com WhatsApp e ligação em "Não", o anúncio não divulga contatos (o chat
+      // do app continua valendo).
+      if (key === "contatoWhatsapp" || key === "contatoLigacao")
+        next.contatoNaoDivulgar =
+          next.contatoWhatsapp === "true" || next.contatoLigacao === "true"
+            ? "false"
+            : "true";
+      return next;
+    });
     // A condição é tratada por useFipeConditionSync. O ano só desvincula a cotação de usado (a de zero km não tem ano).
     if (
       ["fabricante", "modelo", "tipoVeiculo"].includes(key) ||
@@ -835,6 +846,7 @@ function AnnounceForm({
     setError("");
     setExisting([]);
     setReference(fipe);
+    setFipeManual(false);
     setFipeNotice("");
     setValues((current) => {
       const base =
@@ -1315,12 +1327,6 @@ function AnnounceForm({
         !(Number(values.precoReais.replace(/\./g, "").replace(",", ".")) > 0)
       )
         fail("precoReais", "preço", "Informe um preço maior que zero.");
-      if (
-        values.contatoNaoDivulgar !== "true" &&
-        values.contatoWhatsapp !== "true" &&
-        values.contatoLigacao !== "true"
-      )
-        check.general.push("Escolha pelo menos um meio de contato.");
       if (asLot) {
         if (lotUnits.length + existing.length > 50)
           check.general.push("O lote aceita no máximo 50 carros.");
@@ -1500,6 +1506,57 @@ function AnnounceForm({
   useEffect(() => {
     stageRef.current = stage;
   }, [stage]);
+  // O teclado não pode cobrir o campo que está sendo digitado. Quando ele abre, se o campo focado ficou abaixo do topo
+  // do teclado, a página rola o que falta para ele aparecer com folga. Vale para iPhone e Android: no Android (tela de
+  // ponta a ponta) a janela não encolhe sozinha, por isso o KeyboardAvoidingView também usa "padding" lá. A espera
+  // deixa o padding do teclado ser aplicado antes de rolar.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const subscription = Keyboard.addListener("keyboardDidShow", (event) => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => {
+          const input = TextInput.State.currentlyFocusedInput();
+          if (!input) return;
+          const page = stageRef.current;
+          const scroll = pageScrolls.current.get(page);
+          const keyboardTop = event.endCoordinates.screenY;
+          const scrollBy = (overlap: number) => {
+            if (overlap <= 0) return;
+            scroll?.scrollTo({
+              y: (pageScrollY.current.get(page) ?? 0) + overlap,
+              animated: !reduceMotion,
+            });
+          };
+          // Placa: sobe o cartão até os dois botões (buscar pela placa e preencher à mão) ficarem inteiros acima do
+          // teclado. O título do cartão pode sair por cima; o limite é a própria placa, que continua à vista.
+          const card = page === 0 ? plateCard.current : null;
+          if (card && scroll) {
+            scroll.measureInWindow((_sx, scrollTop) =>
+              input.measureInWindow((_ix, inputTop) =>
+                card.measureInWindow((_x, y, _width, height) => {
+                  // No Android, 1 pt a mais de folga (ajuste visto no aparelho).
+                  const overlap = y + height + space.xxl + (Platform.OS === "android" ? 1 : 0) - keyboardTop;
+                  scrollBy(Math.min(overlap, inputTop - scrollTop - space.md));
+                }),
+              ),
+            );
+            return;
+          }
+          input.measureInWindow((_x, y, _width, height) =>
+            // Folga generosa: além do campo, sobe o que vem logo abaixo dele.
+            scrollBy(y + height + KEYBOARD_CLEARANCE - keyboardTop),
+          );
+        },
+        // Espera o KeyboardAvoidingView encolher a página; antes disso a rolagem ainda não vai tão longe.
+        Platform.OS === "ios" ? 80 : 120,
+      );
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [reduceMotion]);
   /** Ao fim da transição, as páginas fora da tela voltam ao topo: a próxima etapa sempre chega pelo começo. */
   function resetHiddenPages() {
     for (const [index, scroll] of pageScrolls.current)
@@ -1754,6 +1811,7 @@ function AnnounceForm({
               />
             </View>
             {plateItem ? (
+              <View ref={plateCard}>
               <PlatePrefillCard
                 plateField={
                   <View ref={anchor(`${tipo}.placa`)}>
@@ -1771,6 +1829,7 @@ function AnnounceForm({
                 onClear={clearPlateSuggestion}
                 onManual={advance}
               />
+              </View>
             ) : (
               <Notice
                 message={
@@ -1789,7 +1848,7 @@ function AnnounceForm({
         {index === 1 ? (
           <View style={styles.section}>
             {fipeStatus}
-            {fipeType && !asLot ? (
+            {fipeType && !asLot && (!reference || fipeManual || semFipe) ? (
               <SemFipeToggle
                 tipoVeiculo={tipo}
                 inicio={catalog.data?.inicioTabelaFipe}
@@ -1833,6 +1892,8 @@ function AnnounceForm({
               <FipeSelector
                 key={tipo}
                 linkOnly
+                collapsed={Boolean(reference) && !fipeManual}
+                onManual={() => setFipeManual(true)}
                 tipo={fipeType}
                 zeroKm={values.condicao === "ZERO_KM"}
                 reference={reference}
@@ -2031,24 +2092,19 @@ function AnnounceForm({
             <AppText variant="heading">
               Como compradores podem falar com você?
             </AppText>
-            {choice("contatoNaoDivulgar", [
-              { value: "true", label: "Não divulgar contatos" },
-              { value: "false", label: "Divulgar contatos" },
-            ])}
-            {values.contatoNaoDivulgar === "false" ? (
-              <>
-                {field({
-                  key: "contatoWhatsapp",
-                  label: "Permitir WhatsApp?",
-                  kind: "boolean",
-                })}
-                {field({
-                  key: "contatoLigacao",
-                  label: "Permitir ligação?",
-                  kind: "boolean",
-                })}
-              </>
-            ) : null}
+            {field({
+              key: "contatoWhatsapp",
+              label: "Permitir WhatsApp?",
+              kind: "boolean",
+            })}
+            {field({
+              key: "contatoLigacao",
+              label: "Permitir ligação?",
+              kind: "boolean",
+            })}
+            <AppText variant="caption" color="muted">
+              Mesmo sem WhatsApp e ligação, os compradores falam com você pelo chat do app.
+            </AppText>
             {asLot ? (
               <View style={styles.section}>
                 <AppText variant="heading">Carros do lote</AppText>
@@ -2481,7 +2537,7 @@ function AnnounceForm({
     );
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
       style={[styles.root, { backgroundColor: colors.bg }]}
     >
       <View style={styles.header}>
@@ -2571,6 +2627,8 @@ function AnnounceForm({
                     // página já rolada prende o toque e não deixa trocar de etapa.
                     requireToFail={pan}
                     keyboardShouldPersistTaps="handled"
+                    scrollEventThrottle={16}
+                    onScroll={(event) => pageScrollY.current.set(index, event.nativeEvent.contentOffset.y)}
                     // DIAGNÓSTICO temporário.
                     onScrollBeginDrag={() => swipeLog(`scroll-drag pagina=${index}`)}
                     onMomentumScrollEnd={() => swipeLog(`scroll-momentum-fim pagina=${index}`)}

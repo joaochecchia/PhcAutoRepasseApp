@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { BadgeCheck, Bell, CarFront, Check, Handshake, Heart, MessageCircle, Plus, TrendingDown } from 'lucide-react-native';
+import { BadgeCheck, Bell, CarFront, Check, Handshake, Heart, MessageCircle, Plus, Search, TrendingDown } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -63,6 +63,12 @@ const PAGES: { overline: string; strong: string; soft: string; Stage: Stage }[] 
     Stage: FavoriteStage,
   },
   {
+    overline: 'Fila de espera',
+    strong: 'Não achou o carro?',
+    soft: 'Entre na fila e avisamos quando chegar um igual.',
+    Stage: WaitlistStage,
+  },
+  {
     overline: 'Chat',
     strong: 'Fale direto com o vendedor.',
     soft: 'Tire dúvidas e combine a visita sem sair do app.',
@@ -86,14 +92,15 @@ const LAST = PAGES.length - 1;
 /**
  * Apresentação do primeiro acesso, uma vez por aparelho, antes da home ou do login (liga e desliga em
  * `ONBOARDING_ENABLED`, `use-onboarding.ts`).
- * Seis páginas num bloco escuro, deslizadas com o dedo ou pelo botão:
+ * Sete páginas num bloco escuro, deslizadas com o dedo ou pelo botão:
  *
  * 1. Anunciar: as peças de um anúncio (foto, título, preço, selos) voam de fora e se montam num card.
  * 2. Consulta por placa: um círculo se expande do centro e revela a placa e o que a consulta traz.
  * 3. Favoritos: os cards entram, o coração do primeiro enche com um pulo e um estouro, e o aviso "salvo" sobe.
- * 4. Chat: a pergunta sai, o vendedor "digita" (três pontos) e a resposta e a confirmação entram em seguida.
- * 5. Notificações: o sino balança e os avisos caem de cima, um sobre o outro.
- * 6. Repasse: os tipos de veículo giram numa órbita com profundidade em volta do selo de repasse.
+ * 4. Fila de espera: o pedido se monta, um radar procura e o veículo que chegou cai encaixado, com um estouro.
+ * 5. Chat: a pergunta sai, o vendedor "digita" (três pontos) e a resposta e a confirmação entram em seguida.
+ * 6. Notificações: o sino balança e os avisos caem de cima, um sobre o outro.
+ * 7. Repasse: os tipos de veículo giram numa órbita com profundidade em volta do selo de repasse.
  *
  * A primeira página entra quando a logo da abertura começa a sair, crescendo de 94% e aparecendo. Com "reduzir
  * movimento", as peças só aparecem, a órbita fica parada e a troca de página é imediata.
@@ -491,7 +498,79 @@ function FavoriteStage({ active, reduced, colors, width }: StageProps) {
   );
 }
 
-/** Página 4: a pergunta sai, o vendedor "digita" e a resposta e a confirmação entram uma depois da outra. */
+/** Página 4: o pedido da fila se monta, um radar procura e o veículo que chegou cai encaixado logo abaixo. */
+function WaitlistStage({ active, reduced, colors, width }: StageProps) {
+  const boxWidth = Math.min(width - 56, 320);
+  return (
+    <View style={[styles.center, { gap: space.md }]}>
+      <Piece active={active} delay={0} from={{ y: 30, s: 0.94 }} reduced={reduced} style={[styles.request, { width: boxWidth, backgroundColor: colors.inkRaised, borderColor: colors.inkLine }]}>
+        <Text style={[styles.requestLabel, { color: colors.inkMuted }]}>Seu pedido</Text>
+        <Text style={[styles.adTitle, { color: colors.inkText }]}>Corolla XEi 2.0</Text>
+        <View style={styles.adChips}>
+          {['2020 a 2022', 'Campinas, SP'].map((label, i) => (
+            <Piece key={label} active={active} delay={160 + i * 90} from={{ y: 12, s: 0.7 }} reduced={reduced} style={[styles.adChip, { backgroundColor: colors.ink, borderColor: colors.inkLine }]}>
+              <Text style={[styles.adChipText, { color: colors.inkText }]}>{label}</Text>
+            </Piece>
+          ))}
+        </View>
+      </Piece>
+      <View style={styles.radar}>
+        {[0, 1].map((i) => (
+          <RadarRing key={i} i={i} active={active && !reduced} color={colors.red} />
+        ))}
+        <Piece active={active} delay={320} from={{ s: 0.4 }} reduced={reduced} style={[styles.radarCore, { backgroundColor: colors.red }]}>
+          <Search size={18} color="#ffffff" strokeWidth={2.6} />
+        </Piece>
+      </View>
+      <View style={styles.matchSpot}>
+        <Burst active={active} delay={1500} reduced={reduced} color={colors.red} size={56} />
+        <Piece
+          active={active}
+          delay={reduced ? 300 : 1300}
+          from={{ y: -60, s: 0.9 }}
+          reduced={reduced}
+          style={[styles.notice, { width: boxWidth, backgroundColor: colors.inkRaised, borderColor: colors.red }]}>
+          <View style={[styles.noticeIcon, { backgroundColor: colors.red }]}>
+            <Check size={16} color="#ffffff" strokeWidth={3} />
+          </View>
+          <View style={styles.flex}>
+            <View style={styles.noticeTop}>
+              <Text style={[styles.noticeTitle, { color: colors.inkText }]} numberOfLines={1}>
+                Chegou um Corolla 2021
+              </Text>
+              <Text style={[styles.noticeTime, { color: colors.inkMuted }]}>agora</Text>
+            </View>
+            <Text style={[styles.adMeta, { color: colors.inkMuted }]} numberOfLines={1}>
+              Campinas, SP · R$ 112.900
+            </Text>
+          </View>
+        </Piece>
+      </View>
+    </View>
+  );
+}
+
+/** Onda do radar: sai do centro, cresce e some, em loop; a segunda vai meio ciclo depois da primeira. */
+function RadarRing({ i, active, color }: { i: number; active: boolean; color: string }) {
+  const wave = useSharedValue(0);
+  useEffect(() => {
+    if (!active) {
+      cancelAnimation(wave);
+      wave.set(0);
+      return;
+    }
+    wave.set(0);
+    wave.set(withDelay(400 + i * 800, withRepeat(withTiming(1, { duration: 1_600, easing: motion.easeOut }), -1)));
+    return () => cancelAnimation(wave);
+  }, [active, i, wave]);
+  const style = useAnimatedStyle(() => {
+    const value = wave.get();
+    return { opacity: interpolate(value, [0, 0.1, 1], [0, 0.6, 0]), transform: [{ scale: 0.5 + 1.6 * value }] };
+  });
+  return <Animated.View pointerEvents="none" style={[styles.radarRing, { borderColor: color }, style]} />;
+}
+
+/** Página 5: a pergunta sai, o vendedor "digita" e a resposta e a confirmação entram uma depois da outra. */
 function ChatStage({ active, reduced, colors, width }: StageProps) {
   const boxWidth = Math.min(width - 56, 320);
   const typing = useSharedValue(0);
@@ -565,7 +644,7 @@ function TypingDot({ i, active, color }: { i: number; active: boolean; color: st
   return <Animated.View style={[styles.typingDot, { backgroundColor: color }, style]} />;
 }
 
-/** Página 5: o sino balança e os avisos caem de cima, um sobre o outro. */
+/** Página 6: o sino balança e os avisos caem de cima, um sobre o outro. */
 function NotifyStage({ active, reduced, colors, width }: StageProps) {
   const boxWidth = Math.min(width - 56, 320);
   const swing = useSharedValue(0);
@@ -628,7 +707,7 @@ function NotifyStage({ active, reduced, colors, width }: StageProps) {
   );
 }
 
-/** Página 6: os tipos de veículo giram numa órbita com profundidade (atrás menores e apagados) em volta do selo. */
+/** Página 7: os tipos de veículo giram numa órbita com profundidade (atrás menores e apagados) em volta do selo. */
 function OrbitStage({ active, reduced, colors, width }: StageProps) {
   const turn = useSharedValue(0);
   const rx = Math.min(width / 2 - 72, 130);
@@ -775,6 +854,13 @@ const styles = StyleSheet.create({
   toast: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingHorizontal: space.md, paddingVertical: 8, borderRadius: radius.pill, marginTop: space.sm },
   toastText: { fontFamily: fonts.semibold, fontSize: 13 },
   // Página 4
+  request: { borderRadius: radius.xl, borderWidth: 1, padding: space.md, gap: space.xs + 2 },
+  requestLabel: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  radar: { width: 120, height: 64, alignItems: 'center', justifyContent: 'center' },
+  radarRing: { position: 'absolute', width: 56, height: 56, borderRadius: 28, borderWidth: 2 },
+  radarCore: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  matchSpot: { alignItems: 'center', justifyContent: 'center' },
+  // Página 5
   chat: { gap: space.sm },
   chatHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingBottom: space.sm, marginBottom: space.xs, borderBottomWidth: 1 },
   avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
@@ -797,14 +883,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   typingDot: { width: 7, height: 7, borderRadius: 3.5 },
-  // Página 5
+  // Página 6
   bell: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   notice: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm + 2, borderRadius: radius.lg, borderWidth: 1 },
   noticeIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   noticeTop: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
   noticeTitle: { flex: 1, fontFamily: fonts.heading, fontSize: 14, letterSpacing: -0.25 },
   noticeTime: { fontFamily: fonts.medium, fontSize: 11 },
-  // Página 6
+  // Página 7
   orbit: { position: 'absolute', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
   orbitItem: {
     position: 'absolute',

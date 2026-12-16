@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { secureStorage } from '@/api/secure-storage';
 
 /**
- * Liga ou desliga a apresentação do primeiro acesso (6 páginas, mostrada uma vez por aparelho para todo mundo, com
+ * Liga ou desliga a apresentação do primeiro acesso (7 páginas, mostrada uma vez por aparelho para todo mundo, com
  * ou sem conta; ver AppShell em `src/app/_layout.tsx`). É o único ponto: com `false`, o app abre direto na home ou no
  * login, como antes de 15/12/2026.
  */

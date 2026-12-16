@@ -211,8 +211,9 @@ function EditForm({ ad }: { ad: AdForEdit }) {
       if (key === 'fabricante' && !prev.motivoSemFipe)
         Object.assign(next, { modelo: '', versao: '', anoModelo: fipeType ? '' : prev.anoModelo });
       if (key === 'anoModelo' && fipeType && choosing) Object.assign(next, { modelo: '', versao: '' });
-      if (key === 'contatoNaoDivulgar' && value === 'true') Object.assign(next, { contatoWhatsapp: 'false', contatoLigacao: 'false' });
-      if ((key === 'contatoWhatsapp' || key === 'contatoLigacao') && value === 'true') next.contatoNaoDivulgar = 'false';
+      // Com WhatsApp e ligação desligados, o anúncio não divulga contatos (o chat do app continua valendo).
+      if (key === 'contatoWhatsapp' || key === 'contatoLigacao')
+        next.contatoNaoDivulgar = next.contatoWhatsapp === 'true' || next.contatoLigacao === 'true' ? 'false' : 'true';
       return next;
     });
     // Mudar a identidade do veículo desvincula a cotação FIPE (como no site). A condição é tratada por
@@ -306,8 +307,6 @@ function EditForm({ ad }: { ad: AdForEdit }) {
     if ((values['endereco.cep'] || '').replace(/\D/g, '').length !== 8) return 'Informe os 8 números do CEP.';
     if (!/^[A-Za-z]{2}$/.test(values['endereco.uf'] || '')) return 'Informe a sigla do estado com duas letras.';
     if (values.tipoPreco === 'FIXO' && !(Number(values.precoReais) > 0)) return 'Informe um preço maior que zero.';
-    if (values.contatoNaoDivulgar !== 'true' && values.contatoWhatsapp !== 'true' && values.contatoLigacao !== 'true')
-      return 'Escolha pelo menos um meio de contato.';
     if ((values.descricao || '').length > 10000) return 'A descrição deve ter até 10.000 caracteres.';
     return '';
   }
@@ -558,23 +557,11 @@ function EditForm({ ad }: { ad: AdForEdit }) {
           {field({ key: 'descricao', label: 'Descrição', maxLength: 10000, multiline: true })}
           {field({ key: 'aceitaTroca', label: 'Aceita troca?', kind: 'boolean' })}
           <AppText variant="label">Como compradores podem falar com você?</AppText>
-          <ChoiceRow
-            value={values.contatoNaoDivulgar}
-            options={[
-              { value: 'true', label: 'Não divulgar contatos' },
-              { value: 'false', label: 'Divulgar contatos' },
-            ]}
-            onChange={(value) => change('contatoNaoDivulgar', value)}
-          />
-          {values.contatoNaoDivulgar === 'false' ? (
-            <>
-              {field({ key: 'contatoWhatsapp', label: 'Permitir WhatsApp?', kind: 'boolean' })}
-              {field({ key: 'contatoLigacao', label: 'Permitir ligação?', kind: 'boolean' })}
-              <AppText variant="caption" color="muted">
-                Com o WhatsApp ativo, seu número pode ser visto por quem tiver interesse no anúncio.
-              </AppText>
-            </>
-          ) : null}
+          {field({ key: 'contatoWhatsapp', label: 'Permitir WhatsApp?', kind: 'boolean' })}
+          {field({ key: 'contatoLigacao', label: 'Permitir ligação?', kind: 'boolean' })}
+          <AppText variant="caption" color="muted">
+            Mesmo sem WhatsApp e ligação, os compradores falam com você pelo chat do app. Com WhatsApp ou ligação ativos, seu número pode ser visto por quem tiver interesse no anúncio.
+          </AppText>
         </Section>
 
         <Section title="Fotos">

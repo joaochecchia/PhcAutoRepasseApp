@@ -108,6 +108,7 @@ export function PlateLookupScreen() {
             }}
             onSubmitEditing={submit}
             error={inputError}
+            loading={lookup.isPending}
           />
           <Button label="Consultar" icon={<ScanSearch size={18} color={colors.onRed} />} loading={lookup.isPending} onPress={submit} />
           <AppText variant="caption" color="muted" accessibilityLiveRegion="polite">

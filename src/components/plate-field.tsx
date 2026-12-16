@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View, type NativeSyntheticEvent, type TargetedEvent } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import { Shimmer } from '@/components/shimmer';
 import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
 import { fonts, space } from '@/theme';
@@ -69,7 +70,7 @@ const badge = StyleSheet.create({
  * Campo de placa com cara de placa Mercosul (faixa azul com "BRASIL" e bandeira, fundo branco, letras grandes),
  * igual ao do site. Guarda só letras e números, em maiúsculas (ABC1D23). Fica branco também no tema escuro.
  */
-export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubmitEditing, label = 'Placa do veículo', compact = false }: {
+export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubmitEditing, label = 'Placa do veículo', compact = false, loading = false }: {
   value: string;
   onChangeText: (value: string) => void;
   error?: string | null;
@@ -79,6 +80,8 @@ export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubm
   label?: string;
   /** Placa mais baixa, para caber numa tela com outras escolhas (etapa inicial do Anunciar). */
   compact?: boolean;
+  /** Consulta da placa em andamento: o reflexo corre sem pausa, como o do código de verificação conferindo. */
+  loading?: boolean;
 }) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -122,6 +125,8 @@ export function PlateField({ value, onChangeText, error, onFocus, onBlur, onSubm
             style={[styles.input, compact && styles.inputCompact]}
           />
         </View>
+        {/* Reflexo metálico na placa: vazia e à espera (convida a digitar) ou enquanto a consulta roda. */}
+        <Shimmer tone="light" active={loading || (!value && !focused)} pause={loading ? 250 : 1_800} />
       </View>
       {error ? (
         <AppText variant="caption" color="red" accessibilityLiveRegion="polite" style={styles.error}>

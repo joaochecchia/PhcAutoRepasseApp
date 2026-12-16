@@ -15,6 +15,7 @@ import { Chip } from '@/components/chip';
 import { HeroCarousel } from '@/components/hero-carousel';
 import { PlateBadge } from '@/components/plate-field';
 import { PressableScale } from '@/components/pressable-scale';
+import { Shimmer } from '@/components/shimmer';
 import { SectionHeader } from '@/components/section-header';
 import { ShowcaseTabs } from '@/components/showcase-tabs';
 import { Skeleton } from '@/components/skeleton';
@@ -32,7 +33,7 @@ import { leadsToPlans } from '@/utils/site-link';
 import { radius, ring, space } from '@/theme';
 
 export function Home() {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarInset = useTabBarInset();
   const intro = useIntroProgress();
@@ -137,6 +138,8 @@ export function Home() {
               </AppText>
             </View>
             <ChevronRight size={20} color={colors.muted} />
+            {/* Reflexo metálico de tempos em tempos, como o da placa e do código de verificação. */}
+            <Shimmer tone={scheme === 'dark' ? 'dark' : 'light'} pause={3200} delay={900} />
           </PressableScale>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -295,6 +298,7 @@ function Showcase({
 
 const styles = StyleSheet.create({
   plateCard: {
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
