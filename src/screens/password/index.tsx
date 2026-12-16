@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { CheckCircle2, KeyRound, MailCheck } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,12 +12,13 @@ import { authApi } from '@/api/auth';
 import { passwordCriteria, PasswordCriteria } from '@/components/account-fields';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { CodeInput } from '@/components/code-input';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
 import { accountQueryKey } from '@/hooks/use-account';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, radius, space } from '@/theme';
+import { space } from '@/theme';
 
 type Step = 'identify' | 'code' | 'password' | 'done';
 
@@ -155,24 +156,18 @@ export function PasswordScreen({ change, create = false }: { change: boolean; cr
               title="Confira seu e-mail"
               text={masked ? `Digite o código de 6 dígitos enviado para ${masked}.` : 'Enviando o código para o e-mail da conta…'}
             />
-            <TextInput
+            <CodeInput
               value={codigo}
-              onChangeText={(text) => {
-                const digits = text.replace(/\D/g, '').slice(0, 6);
+              onChangeText={(digits) => {
                 setCodigo(digits);
                 setError('');
-                if (digits.length === 6) checkCode(digits);
               }}
+              onComplete={(digits) => checkCode(digits)}
               autoFocus={!change}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="000000"
-              placeholderTextColor={colors.border}
-              accessibilityLabel="Código de verificação de 6 dígitos"
+              error={Boolean(error)}
+              verifying={busy && codigo.length === 6}
               editable={!busy && Boolean(challengeId)}
-              style={[styles.code, { color: colors.text, borderColor: error ? colors.red : colors.border, backgroundColor: colors.surface }]}
+              accessibilityLabel="Código de verificação de 6 dígitos"
             />
             <Button label="Confirmar código" onPress={() => checkCode()} loading={busy} disabled={codigo.length !== 6} />
             <Button label="Enviar outro código" variant="ghost" onPress={sendCode} disabled={busy} />
@@ -280,13 +275,4 @@ const styles = StyleSheet.create({
   step: { gap: space.lg },
   heading: { gap: space.xs },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  code: {
-    fontFamily: fonts.heading,
-    fontSize: 32,
-    letterSpacing: 14,
-    textAlign: 'center',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingVertical: space.lg,
-  },
 });

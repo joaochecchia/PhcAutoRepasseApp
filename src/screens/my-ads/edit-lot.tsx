@@ -23,7 +23,7 @@ import { TextField } from '@/components/text-field';
 import { useBusyIds } from '@/hooks/use-busy-ids';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCents } from '@/utils/format';
 import { cleanMasked, displayMasked, maskInput } from '@/utils/masks';
 import { ChoiceRow } from '@/components/choice-row';
@@ -505,7 +505,7 @@ function LotForm({ initialLot, template }: { initialLot: Lot; template: AdForEdi
         </Section>
 
         <Section title="Vídeo do lote" note="Aparece em todos os carros, junto das fotos, depois da compressão e de uma análise rápida. Salvo na hora.">
-          <View style={[styles.media, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.media, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <View style={styles.inline}>
               <Film size={20} color={colors.muted} />
               <View style={styles.flex}>
@@ -644,7 +644,7 @@ function CarRow({
   const busy = ['laudo', 'status', 'sair'].some((action) => isBusy(`${action}-${car.anuncioId}`));
   const status = car.status as AdStatus;
   return (
-    <View style={[styles.car, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.car, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.carHead}>
         <AppText variant="bodyStrong" style={styles.flex}>
           Carro {index + 1}
@@ -805,7 +805,7 @@ function AddCars({ lot, usuarioId, onCancel, onDone }: { lot: Lot; usuarioId: st
       {template ? (
         <>
           {units.map((unit, index) => (
-            <View key={unit.key} style={[styles.car, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View key={unit.key} style={[styles.car, { backgroundColor: colors.surface, ...ring(colors) }]}>
               <View style={styles.carHead}>
                 <AppText variant="bodyStrong" style={styles.flex}>
                   Carro novo {index + 1}

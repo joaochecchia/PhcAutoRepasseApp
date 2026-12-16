@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { useTheme } from '@/hooks/use-theme';
 import { closedReasons } from '@/screens/messages/conversation';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 
@@ -144,7 +144,7 @@ function Thread({ id }: { id: string }) {
                     styles.bubble,
                     seller
                       ? [styles.bubbleMine, { backgroundColor: colors.redTint, borderColor: colors.redBorder }]
-                      : { backgroundColor: colors.surface, borderColor: colors.border },
+                      : { backgroundColor: colors.surface, ...ring(colors) },
                   ]}
                   accessible
                   accessibilityLabel={`${nameOf(item.autorId)}, ${time.format(new Date(item.enviadaEm))}: ${item.texto}`}>

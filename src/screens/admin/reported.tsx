@@ -28,7 +28,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatDateTime } from './format';
 import { Segmented, Tag } from './ui';
 
@@ -253,7 +253,7 @@ export function ReportedAccounts({ switcher }: { switcher: ReactNode }) {
       renderItem={(account) => {
         const team = account.papel === 'ADMIN' || account.papel === 'DONO';
         return (
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <View style={styles.row}>
               <AppText variant="bodyStrong" style={styles.flex}>
                 {account.nome ?? 'Conta excluída'}
@@ -321,7 +321,7 @@ export function ReportedAds({ switcher }: { switcher: ReactNode }) {
       switcher={switcher}
       result={result}
       renderItem={(ad) => (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
           <View style={styles.row}>
             <AppText variant="bodyStrong" style={styles.flex} numberOfLines={2}>
               {ad.titulo}

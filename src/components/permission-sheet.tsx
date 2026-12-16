@@ -130,7 +130,7 @@ export function PermissionSheetHost() {
             accessibilityViewIsModal
             style={[
               styles.sheet,
-              { backgroundColor: colors.elevated, borderColor: colors.border, paddingBottom: insets.bottom + space.lg },
+              { backgroundColor: colors.elevated, borderColor: colors.ring, paddingBottom: insets.bottom + space.lg },
             ]}>
             <View style={[styles.badge, { backgroundColor: colors.redTint, borderColor: colors.redBorder }]}>
               <Icon size={30} color={colors.red} strokeWidth={1.75} />

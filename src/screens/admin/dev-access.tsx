@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { formatDate, formatDateTime, formatInteger, roleLabels } from './format';
@@ -125,7 +125,7 @@ function DevAccess() {
         />
       ) : (
         accounts.data.map((account) => (
-          <View key={account.usuarioId} style={[adminStyles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View key={account.usuarioId} style={[adminStyles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <View style={styles.headRow}>
               <View style={adminStyles.flex}>
                 <AppText variant="bodyStrong">{account.nome}</AppText>

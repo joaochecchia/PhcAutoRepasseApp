@@ -68,7 +68,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         {
           bottom: barBottom(insets.bottom),
           backgroundColor: colors.surface,
-          borderColor: colors.border,
+          borderColor: colors.ring,
           shadowOpacity: scheme === 'dark' ? 0.45 : 0.12,
         },
       ]}
@@ -146,7 +146,7 @@ function TabIcon({
 
   return (
     <>
-      <Animated.View pointerEvents="none" style={[styles.highlight, { backgroundColor: colors.redTint }, highlightStyle]} />
+      <Animated.View pointerEvents="none" style={[styles.highlight, { backgroundColor: colors.subtle }, highlightStyle]} />
       <View style={styles.icon}>
         <Animated.View style={[StyleSheet.absoluteFill, idleStyle]}>
           <Icon size={24} color={colors.muted} strokeWidth={1.9} />
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: space.xs,
     borderRadius: radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowRadius: 18,

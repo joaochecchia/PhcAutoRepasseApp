@@ -17,7 +17,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { accountQueryKey, refreshAccountPhoto, useAccount, useAccountPhotoUri } from '@/hooks/use-account';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 /**
  * Minha conta (ProfilePage do site, modo conta): dados, foto, senha e os direitos do titular (LGPD).
@@ -166,7 +166,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
                 message="O e-mail desta conta foi criado pela Apple para esconder o seu. Troque por um e-mail seu antes de criar a senha: o código chega nele, e é com ele que você entra no site."
               />
             ) : null}
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
               <Row
                 icon={AtSign}
                 label="Trocar e-mail"
@@ -192,7 +192,7 @@ export function AccountScreen({ fromAnnounce }: { fromAnnounce: boolean }) {
             </View>
 
             <SectionTitle title="Privacidade e seus dados" />
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
               <Row
                 icon={Download}
                 label={download.isPending ? 'Gerando o arquivo…' : 'Baixar meus dados'}

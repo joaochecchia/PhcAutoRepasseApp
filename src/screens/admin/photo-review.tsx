@@ -17,7 +17,7 @@ import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { formatDateTime } from './format';
@@ -205,7 +205,7 @@ function PhotoCard({ photo, onDone }: { photo: PhotoInReview; onDone: (outcome: 
         : undefined;
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <Image
         source={source}
         cachePolicy="memory"

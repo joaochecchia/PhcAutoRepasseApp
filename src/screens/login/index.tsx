@@ -11,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  TextInput,
   View,
   type ScrollViewInstance,
   type TextInputInstance,
@@ -39,6 +38,7 @@ import { signInWithApple } from '@/api/apple';
 import { signInWithGoogle } from '@/api/google';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { CodeInput } from '@/components/code-input';
 import { AppleButton } from '@/components/apple-button';
 import { GoogleButton } from '@/components/google-button';
 import { TextField } from '@/components/text-field';
@@ -46,7 +46,7 @@ import { useIntroProgress } from '@/hooks/use-intro';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { Billboard, SHEET_OVERLAP } from '@/screens/login/billboard';
-import { fonts, motion, radius, space } from '@/theme';
+import { motion, radius, ring, space } from '@/theme';
 
 type Challenge = { id: string; email: string | null };
 
@@ -269,9 +269,14 @@ export function Login() {
           style={[styles.sheet, { backgroundColor: colors.bg }, sheetStyle]}>
           {!challenge ? (
             <Animated.View key="credentials" entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={styles.step}>
-              <AppText variant="title" accessibilityRole="header">
-                Entre na sua conta
-              </AppText>
+              <View style={styles.heading}>
+                <AppText variant="overline" color="muted">
+                  Sua conta PHC Auto
+                </AppText>
+                <AppText variant="title" accessibilityRole="header">
+                  Entre na sua conta
+                </AppText>
+              </View>
               <Animated.View style={[styles.fields, shakeStyle]}>
                 <TextField
                   label="E-mail"
@@ -344,29 +349,21 @@ export function Login() {
                 <AppText color="muted">{notice}</AppText>
               </View>
               <Animated.View style={shakeStyle}>
-                <TextInput
+                <CodeInput
                   value={codigo}
-                  onChangeText={(text) => {
-                    const digits = text.replace(/\D/g, '').slice(0, 6);
+                  onChangeText={(digits) => {
                     setCodigo(digits);
-                    if (digits.length === 6) submitCode(digits);
+                    if (error) setError('');
                   }}
+                  onComplete={(digits) => submitCode(digits)}
                   autoFocus
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="000000"
-                  placeholderTextColor={colors.border}
-                  accessibilityLabel="Código de verificação de 6 dígitos"
+                  error={Boolean(error)}
+                  verifying={loading}
                   editable={!loading}
-                  style={[
-                    styles.code,
-                    { color: colors.text, borderColor: error ? colors.red : colors.border, backgroundColor: colors.surface },
-                  ]}
+                  accessibilityLabel="Código de verificação de 6 dígitos"
                 />
               </Animated.View>
-              <View style={[styles.trust, { backgroundColor: colors.subtle }]}>
+              <View style={[styles.trust, { backgroundColor: colors.surface }, ring(colors)]}>
                 <View style={styles.flex}>
                   <AppText variant="bodyStrong">Confiar neste aparelho</AppText>
                   <AppText variant="caption" color="muted">
@@ -443,16 +440,7 @@ const styles = StyleSheet.create({
   line: { flex: 1, height: StyleSheet.hairlineWidth },
   back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 36 },
   mailIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  code: {
-    fontFamily: fonts.heading,
-    fontSize: 32,
-    letterSpacing: 14,
-    textAlign: 'center',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingVertical: space.lg,
-  },
   trust: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
-  alert: { padding: space.lg, borderRadius: radius.md },
+  alert: { padding: space.lg, borderRadius: radius.lg },
   register: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

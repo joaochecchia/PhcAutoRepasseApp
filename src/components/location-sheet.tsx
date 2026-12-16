@@ -10,7 +10,7 @@ import { Chip } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { TextField } from '@/components/text-field';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 import { deviceLocation, UFS, type SearchLocation } from '@/utils/location';
 
 type Props = {
@@ -114,7 +114,7 @@ export function LocationSheet({ visible, current, signedIn, onApply, onClose }: 
               onPress={() => apply({ modo: 'ENDERECO_CADASTRADO' })}
             />
           ) : null}
-          <View style={[styles.region, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <View style={[styles.region, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <View style={styles.regionHead}>
               <MapPin size={20} color={colors.text} />
               <AppText variant="bodyStrong">Cidade ou estado</AppText>

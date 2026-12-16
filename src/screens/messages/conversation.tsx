@@ -16,7 +16,7 @@ import { StateView } from '@/components/state-view';
 import { askForPush } from '@/hooks/use-push';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, radius, space } from '@/theme';
+import { fonts, radius, ring, space } from '@/theme';
 
 /** Sem novo sinal, o "digitando…" some depois disso. */
 const TYPING_TTL_MS = 6000;
@@ -256,7 +256,7 @@ export function ConversationScreen({ id }: { id: string }) {
         ListHeaderComponent={
           typing ? (
             <View
-              style={[styles.bubble, styles.theirs, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.bubble, styles.theirs, { backgroundColor: colors.surface, ...ring(colors) }]}
               accessibilityLiveRegion="polite"
               accessibilityLabel={`${other} está digitando`}>
               <AppText color="muted">digitando…</AppText>
@@ -305,7 +305,7 @@ export function ConversationScreen({ id }: { id: string }) {
                 mine ? styles.mine : styles.theirs,
                 mine
                   ? { backgroundColor: colors.red }
-                  : { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+                  : { backgroundColor: colors.surface, ...ring(colors) },
               ]}>
               <AppText color={mine ? 'onRed' : 'text'}>{item.texto}</AppText>
               <View style={styles.meta}>
@@ -374,7 +374,7 @@ export function ConversationScreen({ id }: { id: string }) {
               multiline
               maxLength={2000}
               accessibilityLabel="Mensagem"
-              style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.surface, ...ring(colors) }]}
             />
             <Pressable
               onPress={() => text.trim() && send.mutate(text.trim())}

@@ -12,7 +12,7 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 type PrivacyInfo = {
   encarregado: { nome: string; email: string; atendimento: string };
@@ -98,7 +98,7 @@ export function PrivacyScreen() {
         <>
           <Section title="Com quem compartilhamos" note="Empresas que tratam dados em nosso nome. Não vendemos nem alugamos seus dados.">
             {info.data.operadores.map((operator) => (
-              <View key={operator.nome} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View key={operator.nome} style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
                 <AppText variant="bodyStrong">{operator.nome}</AppText>
                 <AppText>{operator.finalidade}</AppText>
                 <AppText variant="caption" color="muted">

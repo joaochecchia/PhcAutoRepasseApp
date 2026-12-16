@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } f
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 type Props = {
   label: string;
@@ -20,7 +20,7 @@ type Props = {
 export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, style, accessibilityHint }: Props) {
   const { colors } = useTheme();
   const inactive = disabled || loading;
-  const background = variant === 'primary' ? colors.red : variant === 'secondary' ? colors.subtle : 'transparent';
+  const background = variant === 'primary' ? colors.red : variant === 'secondary' ? colors.surface : 'transparent';
   const color = variant === 'primary' ? 'onRed' : variant === 'secondary' ? 'text' : 'red';
   return (
     <PressableScale
@@ -33,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
       style={[
         styles.base,
         { backgroundColor: background, opacity: disabled ? 0.5 : 1 },
-        variant === 'secondary' && { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+        variant === 'secondary' && ring(colors),
         style,
       ]}>
       {loading ? (
@@ -53,8 +53,8 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
 const styles = StyleSheet.create({
   base: {
     minHeight: touch + 6,
-    borderRadius: radius.md,
-    paddingHorizontal: space.xl,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.xxl,
     alignItems: 'center',
     justifyContent: 'center',
   },

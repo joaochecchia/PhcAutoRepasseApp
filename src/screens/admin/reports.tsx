@@ -23,7 +23,7 @@ import { TextField } from '@/components/text-field';
 import { reportReasonLabel } from '@/data/reports';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { AdminGate } from './admin-gate';
 import { ReportedAccounts, ReportedAds } from './reported';
 import { formatDateTime } from './format';
@@ -215,7 +215,7 @@ function ReportCard({ report }: { report: AdminReport }) {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.row}>
         <AppText variant="bodyStrong" style={styles.flex}>
           {typeLabel[report.tipo]} · {reportReasonLabel[report.motivo]}

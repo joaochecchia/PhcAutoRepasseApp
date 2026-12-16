@@ -10,7 +10,7 @@ import { Button } from '@/components/button';
 import { ChoiceRow } from '@/components/choice-row';
 import { Notice } from '@/components/notice';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { boostPriorityLabels, boostsKey } from './boosts';
 import { formatDateTime } from './format';
@@ -50,7 +50,7 @@ export function AdBoostPanel({ anuncioId }: { anuncioId: string }) {
   const error = save.error ?? remove.error ?? boosts.error;
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.root, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.title}>
         <Rocket size={18} color={colors.red} />
         <AppText variant="heading" accessibilityRole="header">

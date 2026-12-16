@@ -7,7 +7,7 @@ import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import { VehiclePhoto } from '@/components/vehicle-card';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, type Colors } from '@/theme';
+import { radius, ring, space, type Colors } from '@/theme';
 import { formatLocation, formatPrice, formatYears, humanize } from '@/utils/format';
 
 export const statusLabels: Record<AdStatus, string> = {
@@ -78,7 +78,7 @@ export function MyAdCard({ ad, busy, onPress, onActions }: Props) {
       accessibilityLabel={`${ad.fabricante} ${ad.modelo}, ${price}, ${myAdStatusLabel(ad.status, ad.analiseSemFipe)}`}
       accessibilityHint="Abre a edição do anúncio"
       scaleTo={0.98}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View>
         <VehiclePhoto path={ad.fotoPrincipalUrl} recyclingKey={ad.id} style={styles.photo} owner />
         {ad.loteId ? (

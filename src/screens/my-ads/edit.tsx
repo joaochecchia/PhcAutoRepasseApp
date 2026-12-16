@@ -19,7 +19,7 @@ import { TextField } from '@/components/text-field';
 import { useFipeConditionSync } from '@/hooks/use-fipe-condition-sync';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCents } from '@/utils/format';
 import { ChoiceRow } from '@/components/choice-row';
 import { AdField, suggestionsFor } from '@/screens/announce/ad-fields';
@@ -471,7 +471,7 @@ function EditForm({ ad }: { ad: AdForEdit }) {
               </>
             ) : (
               <>
-                <View style={[styles.vehicle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <View style={[styles.vehicle, { backgroundColor: colors.surface, ...ring(colors) }]}>
                   <AppText variant="overline" color="muted">
                     {values.fabricante}
                   </AppText>

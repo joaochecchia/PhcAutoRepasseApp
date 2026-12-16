@@ -6,15 +6,16 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 
 import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, motion, space } from '@/theme';
+import { fonts, motion, radius, ring, space } from '@/theme';
 
 export type ShowcaseTab = { key: string; label: string; icon: LucideIcon };
 
 type Props = { tabs: ShowcaseTab[]; selected: string; onSelect: (key: string) => void };
 
 /**
- * Abas da vitrine (Vitrine PHC, Zero km...). O sublinhado vermelho corre até a aba escolhida:
- * é um elemento absoluto sem filhos, então animar a largura não refaz o layout de mais ninguém.
+ * Abas da vitrine (Vitrine PHC, Zero km...) em pílula, como no site: trilho `subtle` e a aba ativa numa pílula branca
+ * com anel, que corre até a aba escolhida. A pílula é um elemento absoluto sem filhos, então animar a largura não
+ * refaz o layout de mais ninguém.
  */
 export function ShowcaseTabs({ tabs, selected, onSelect }: Props) {
   const { colors } = useTheme();
@@ -40,13 +41,15 @@ export function ShowcaseTabs({ tabs, selected, onSelect }: Props) {
   const underline = useAnimatedStyle(() => ({ width: width.get(), transform: [{ translateX: x.get() }] }));
 
   return (
-    <View style={[styles.wrap, { borderBottomColor: colors.border }]}>
+    <View style={styles.wrap}>
       <ScrollView
         ref={scrollRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={[styles.track, { backgroundColor: colors.subtle }]}
         contentContainerStyle={styles.content}
         accessibilityRole="tablist">
+        <Animated.View style={[styles.pill, { backgroundColor: colors.surface }, ring(colors), underline]} />
         {tabs.map((tab) => {
           const active = tab.key === selected;
           const Icon = tab.icon;
@@ -75,16 +78,16 @@ export function ShowcaseTabs({ tabs, selected, onSelect }: Props) {
             </Pressable>
           );
         })}
-        <Animated.View style={[styles.underline, { backgroundColor: colors.red }, underline]} />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
-  content: { paddingHorizontal: space.sm },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md, minHeight: 48 },
+  wrap: { paddingHorizontal: space.lg },
+  track: { borderRadius: radius.pill, flexGrow: 0 },
+  content: { padding: 4 },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md + 2, minHeight: 44 },
   label: { fontSize: 14, lineHeight: 18 },
-  underline: { position: 'absolute', left: 0, bottom: 0, height: 3, borderRadius: 2 },
+  pill: { position: 'absolute', left: 0, top: 4, bottom: 4, borderRadius: radius.pill },
 });

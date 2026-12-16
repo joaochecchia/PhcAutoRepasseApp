@@ -10,7 +10,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 const unavailableMessage = 'Não foi possível buscar o veículo pela placa. Preencha os dados manualmente.';
 
@@ -89,7 +89,7 @@ export function PlatePrefillCard({ plateField, plate, applied, onSuggestion, onC
   const normalized = normalizePlate(plate);
   const summary = applied ? vehicleSummary(applied) : '';
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.head}>
         <AppText variant="heading" accessibilityRole="header">
           Placa do veículo

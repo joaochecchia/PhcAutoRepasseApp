@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
 import type { Colors } from '@/theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 /** Grupo do painel: título em sobrelinha e cartão com as linhas. */
 export function AdminSection({
@@ -33,7 +33,7 @@ export function AdminSection({
           </AppText>
         ) : null}
       </View>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>{children}</View>
+      <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>{children}</View>
     </View>
   );
 }
@@ -137,7 +137,7 @@ export function Segmented<T extends string>({
             }}
             style={[
               styles.segment,
-              active && { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+              active && { backgroundColor: colors.surface, ...ring(colors) },
             ]}>
             <AppText variant="label" color={active ? 'text' : 'muted'} numberOfLines={1}>
               {option.label}

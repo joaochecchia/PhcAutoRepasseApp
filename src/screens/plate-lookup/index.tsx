@@ -15,7 +15,7 @@ import { StateView } from '@/components/state-view';
 import { PlateField } from '@/components/plate-field';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 import { SiteNotice } from '@/screens/full-reports/status';
 import { formatCents } from '@/utils/format';
 
@@ -121,7 +121,7 @@ export function PlateLookupScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Minhas consultas completas, ${fullReportCount}`}
             accessibilityHint="Abre o histórico com os laudos"
-            style={({ pressed }) => [styles.history, { backgroundColor: pressed ? colors.subtle : colors.surface, borderColor: colors.border }]}>
+            style={({ pressed }) => [styles.history, { backgroundColor: pressed ? colors.subtle : colors.surface, ...ring(colors) }]}>
             <FileSearch size={20} color={colors.text} />
             <View style={styles.flex}>
               <AppText variant="bodyStrong">Minhas consultas completas</AppText>
@@ -198,7 +198,7 @@ function PlateResult({ data }: { data: PlateData }) {
   return (
     <View
       accessibilityLabel={`Resultado da placa ${data.placa}`}
-      style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={[styles.result, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.head}>
         <View style={styles.chip} accessibilityLabel={`Placa ${data.placa}`}>
           <AppText variant="heading" style={styles.chipText}>

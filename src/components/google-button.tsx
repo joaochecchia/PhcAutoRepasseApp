@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 /** Marca "G" do Google nas cores oficiais (diretrizes de marca do Login do Google). */
 function GoogleMark() {
@@ -27,7 +27,7 @@ export function GoogleButton({ onPress, loading, disabled }: { onPress: () => vo
       accessibilityRole="button"
       accessibilityLabel="Continuar com Google"
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
-      style={[styles.button, { backgroundColor: colors.surface, borderColor: colors.border, opacity: disabled ? 0.5 : 1 }]}>
+      style={[styles.button, { backgroundColor: colors.surface, ...ring(colors), opacity: disabled ? 0.5 : 1 }]}>
       {loading ? (
         <ActivityIndicator color={colors.text} />
       ) : (

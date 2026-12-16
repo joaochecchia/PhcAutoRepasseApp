@@ -5,7 +5,7 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { useTheme } from '@/hooks/use-theme';
 import type { Colors } from '@/theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 type Tone = 'info' | 'error' | 'success';
 
@@ -20,7 +20,7 @@ type Props = {
 };
 
 const tones: Record<Tone, { icon: LucideIcon; bg: keyof Colors; border: keyof Colors; accent: keyof Colors }> = {
-  info: { icon: Info, bg: 'subtle', border: 'border', accent: 'muted' },
+  info: { icon: Info, bg: 'surface', border: 'border', accent: 'muted' },
   error: { icon: CircleAlert, bg: 'redTint', border: 'redBorder', accent: 'red' },
   success: { icon: CircleCheck, bg: 'dealTint', border: 'dealBorder', accent: 'deal' },
 };
@@ -33,7 +33,7 @@ export function Notice({ tone = 'info', title, message, actionLabel, onAction, a
     <View
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
       accessibilityLiveRegion={tone === 'error' ? 'polite' : 'none'}
-      style={[styles.root, { backgroundColor: colors[bg], borderColor: colors[border] }, style]}>
+      style={[styles.root, { backgroundColor: colors[bg] }, tone === 'info' ? ring(colors) : { borderColor: colors[border] }, style]}>
       <View style={styles.row}>
         <Icon size={20} color={colors[accent]} strokeWidth={2} style={styles.icon} />
         <View style={styles.text}>
@@ -55,7 +55,7 @@ export function Notice({ tone = 'info', title, message, actionLabel, onAction, a
 }
 
 const styles = StyleSheet.create({
-  root: { borderWidth: 1, borderRadius: radius.md, padding: space.md, gap: space.md },
+  root: { borderWidth: 1, borderRadius: radius.lg, padding: space.lg, gap: space.md },
   row: { flexDirection: 'row', gap: space.md },
   icon: { marginTop: 1 },
   text: { flex: 1, gap: space.xs },

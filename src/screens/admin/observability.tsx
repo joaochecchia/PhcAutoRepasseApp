@@ -22,7 +22,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { ago, duration, formatClock, formatDate, formatDateTime, formatInteger } from './format';
@@ -229,7 +229,7 @@ function Numbers({ numbers }: { numbers: ObservabilityPanel['numeros'] }) {
         {items.map(([label, value]) => (
           <View
             key={label}
-            style={[styles.number, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.number, { backgroundColor: colors.surface, ...ring(colors) }]}
             accessible
             accessibilityLabel={`${label}: ${value < 0 ? 'indisponível' : formatInteger(value)}`}>
             <AppText variant="title">{value < 0 ? '—' : formatInteger(value)}</AppText>

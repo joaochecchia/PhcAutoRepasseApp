@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -16,6 +16,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -24,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchPlatformNumbers } from '@/api/ads';
 import { BrandLogo } from '@/components/brand-logo';
 import { useIntroProgress } from '@/hooks/use-intro';
+import { BENEFIT_DELAY_MS, BENEFIT_SPRING, BENEFIT_STAGGER_MS, BENEFIT_STEP, Benefits } from '@/screens/login/benefits';
 import { formatCount } from '@/utils/format';
 import { fonts, motion, space } from '@/theme';
 
@@ -48,6 +50,7 @@ const ON_PHOTO_MUTED = 'rgba(255,255,255,0.86)';
 export function Billboard({ compact }: { compact: boolean }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const [room, setRoom] = useState(0);
   const reduced = useReducedMotion();
   const intro = useIntroProgress();
   const numbers = useQuery({ queryKey: ['numbers'], queryFn: ({ signal }) => fetchPlatformNumbers(signal) });
@@ -55,11 +58,25 @@ export function Billboard({ compact }: { compact: boolean }) {
   const drift = useSharedValue(0);
   const enter = useSharedValue(0);
   const trail = useSharedValue(0);
+  // Um progresso por card de benefício. Ficam aqui (e não nos cards) para a entrada não se repetir quando o teclado
+  // abre e fecha e os cards saem e voltam.
+  const card0 = useSharedValue(0);
+  const card1 = useSharedValue(0);
+  const card2 = useSharedValue(0);
+  const cards = [card0, card1, card2];
 
   useEffect(() => {
     if (reduced) return;
     drift.set(withRepeat(withTiming(1, { duration: 18_000, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, [reduced, drift]);
+
+  // O worklet abaixo recebe só números. Capturar o BENEFIT_SPRING importado leva junto o módulo de benefits inteiro
+  // (com componentes React) para a thread de UI, e isso derrubava o app no iOS e no Android ao abrir o login.
+  const springMs = BENEFIT_SPRING.duration;
+  const springDamping = BENEFIT_SPRING.dampingRatio;
+  const cardDelay0 = BENEFIT_DELAY_MS;
+  const cardDelay1 = BENEFIT_DELAY_MS + BENEFIT_STAGGER_MS;
+  const cardDelay2 = BENEFIT_DELAY_MS + 2 * BENEFIT_STAGGER_MS;
 
   // Entra quando a logo da abertura começa a sair (ou na hora, se a abertura já passou, como depois de sair da conta).
   useAnimatedReaction(
@@ -68,10 +85,16 @@ export function Billboard({ compact }: { compact: boolean }) {
       if (!started || previous) return;
       if (reduced) {
         enter.set(withTiming(1, { duration: 200 }));
+        card0.set(withTiming(1, { duration: 200 }));
+        card1.set(withDelay(60, withTiming(1, { duration: 200 })));
+        card2.set(withDelay(120, withTiming(1, { duration: 200 })));
         return;
       }
       enter.set(withTiming(1, { duration: 700, easing: motion.easeOut }));
       trail.set(withDelay(120, withTiming(1, { duration: 1_100, easing: motion.easeInOut })));
+      card0.set(withDelay(cardDelay0, withSpring(1, { duration: springMs, dampingRatio: springDamping })));
+      card1.set(withDelay(cardDelay1, withSpring(1, { duration: springMs, dampingRatio: springDamping })));
+      card2.set(withDelay(cardDelay2, withSpring(1, { duration: springMs, dampingRatio: springDamping })));
     },
   );
 
@@ -95,7 +118,7 @@ export function Billboard({ compact }: { compact: boolean }) {
   return (
     <Animated.View
       layout={LinearTransition.duration(320).easing(motion.easeOut).reduceMotion(ReduceMotion.System)}
-      style={[styles.root, compact ? null : styles.grow, { minHeight, paddingTop: insets.top + space.sm }]}>
+      style={[styles.root, compact ? null : styles.grow, { minHeight, paddingTop: insets.top + space.sm, paddingBottom: SHEET_OVERLAP }]}>
       <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={[StyleSheet.absoluteFill, photoStyle]}>
           <Image source={PHOTO} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="center" transition={0} />
@@ -125,11 +148,18 @@ export function Billboard({ compact }: { compact: boolean }) {
         </Text>
       </View>
 
+      {/* Ocupa o espaço livre da foto entre a marca e os números e mostra só os cards que cabem nele. */}
+      {compact ? null : (
+        <View style={styles.benefits} onLayout={(event) => setRoom(event.nativeEvent.layout.height)}>
+          <Benefits progress={cards} reduced={reduced} count={Math.floor((room - space.md) / BENEFIT_STEP)} />
+        </View>
+      )}
+
       {compact || anunciados == null || vendidos == null ? null : (
         <Animated.View
           entering={FadeIn.duration(240).reduceMotion(ReduceMotion.System)}
           exiting={FadeOut.duration(140)}
-          style={[styles.stats, { paddingBottom: SHEET_OVERLAP + space.lg }]}
+          style={styles.stats}
           accessible
           accessibilityLabel={`${formatCount(anunciados)} veículos à venda agora, ${formatCount(vendidos)} vendidos pelo PHC`}>
           <Rise progress={enter} from={0}>
@@ -178,7 +208,8 @@ const styles = StyleSheet.create({
   trail: { position: 'absolute', left: 0, top: '47%', height: 2, borderRadius: 1 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'flex-start', minHeight: 44 },
   wordmark: { fontFamily: fonts.heading, fontSize: 18, letterSpacing: -0.3, color: ON_PHOTO },
-  stats: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xl, paddingTop: space.lg },
+  benefits: { flex: 1, minHeight: 0, justifyContent: 'center', overflow: 'hidden' },
+  stats: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xl, paddingTop: space.sm, paddingBottom: space.lg },
   divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.35)' },
   statValue: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 36, letterSpacing: -1, color: ON_PHOTO },
   statLabel: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 17, color: ON_PHOTO_MUTED },

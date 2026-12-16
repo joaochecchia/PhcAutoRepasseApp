@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 export type SegmentOption = { value: string; label: string };
 
@@ -28,7 +28,7 @@ export function SegmentedControl({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[styles.track, { backgroundColor: colors.subtle, borderColor: colors.border }]}>
+      style={[styles.track, { backgroundColor: colors.subtle }]}>
       {options.map((item) => {
         const selected = value === item.value;
         return (
@@ -44,12 +44,9 @@ export function SegmentedControl({
             }}
             style={[
               styles.segment,
-              selected && {
-                backgroundColor: colors.surface,
-                borderColor: colors.red,
-              },
+              selected && { backgroundColor: colors.surface, ...ring(colors) },
             ]}>
-            <AppText variant="label" color={selected ? 'red' : 'muted'} style={styles.text}>
+            <AppText variant="label" color={selected ? 'text' : 'muted'} style={styles.text}>
               {item.label}
             </AppText>
           </Pressable>
@@ -64,15 +61,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     padding: 3,
     gap: 3,
-    borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.pill,
   },
   segment: {
     flex: 1,
     minHeight: touch - 6,
     paddingHorizontal: space.sm,
     paddingVertical: space.xs,
-    borderRadius: radius.md - 3,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: 'transparent',
     alignItems: 'center',

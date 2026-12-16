@@ -12,7 +12,7 @@ import { Chip } from '@/components/chip';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCount } from '@/utils/format';
 
 const PERIODS = [7, 30, 90] as const;
@@ -157,7 +157,7 @@ export function StatsScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected }}
               accessibilityLabel={`Últimos ${value} dias`}
-              style={[styles.period, selected && { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              style={[styles.period, selected && { backgroundColor: colors.surface, ...ring(colors) }]}>
               <AppText variant="label" color={selected ? 'text' : 'muted'}>
                 {value} dias
               </AppText>
@@ -176,7 +176,7 @@ function Tile({ icon: Icon, label, value, hint }: { icon: LucideIcon; label: str
     <View
       accessible
       accessibilityLabel={`${label}: ${formatCount(value)}${hint ? `, ${hint}` : ''}`}
-      style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={[styles.tile, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.tileLabel}>
         <Icon size={15} color={colors.muted} />
         <AppText variant="caption" color="muted" numberOfLines={1} style={styles.flex}>
@@ -207,7 +207,7 @@ function DailyViews({ days }: { days: AdStats['porDia'] }) {
   const current = active == null ? null : days[active];
   const gap = days.length > 45 ? 1 : 2;
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <AppText variant="heading">Visualizações por dia</AppText>
       <AppText variant="caption" color="muted" accessibilityLiveRegion="polite" style={styles.readout}>
         {current ? describe(current) : 'Toque numa barra para ver o dia.'}
@@ -255,7 +255,7 @@ function DailyViews({ days }: { days: AdStats['porDia'] }) {
 function Ranking({ stats, onPick }: { stats: AdStats; onPick: (id: string) => void }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <AppText variant="heading">Por anúncio</AppText>
       {stats.porAnuncio.map((ad, index) => (
         <Pressable
@@ -314,7 +314,7 @@ function People({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <AppText variant="heading">{title}</AppText>
       {!people.length ? (
         <AppText color="muted">{empty}</AppText>

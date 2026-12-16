@@ -15,7 +15,7 @@ import { StateView } from '@/components/state-view';
 import { benefitLines, formatDate, money, periodLabel } from '@/data/plans';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 const statusLabel: Record<SubscriptionSummary['status'], string> = {
   ATIVA: 'Ativo',
@@ -109,7 +109,7 @@ export function PlansScreen() {
           <Skeleton height={120} rounded={radius.lg} />
         </>
       ) : data.acessoTotal ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
           <AppText variant="overline" color="muted">
             Seu plano
           </AppText>
@@ -181,7 +181,7 @@ function PlanCard({ current, data }: { current: SubscriptionSummary; data: Subsc
   const active = current.status === 'ATIVA' || free;
   const renewal = data.recorrencia;
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.row}>
         <AppText variant="overline" color="muted" style={styles.flex}>
           Seu plano
@@ -259,7 +259,7 @@ function Usage({
   if (quota) rows.push({ label: 'Anúncios publicados', used: quota.publicados, limit: quota.limite });
   if (fipeLimit !== 0) rows.push({ label: 'Consultas FIPE este mês', used: data.consultasFipeUsadasMes, limit: fipeLimit });
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <AppText variant="heading">Limites</AppText>
       {quotaLoading ? <Skeleton height={36} /> : null}
       {rows.map((row) => {
@@ -294,7 +294,7 @@ function Benefits({ current }: { current: SubscriptionSummary }) {
   const lines = benefitLines(current.beneficios, current.status === 'GRATUITO').filter((line) => line.included);
   if (lines.length === 0) return null;
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <AppText variant="heading">Incluído no seu plano</AppText>
       {lines.map((line) => (
         <View key={line.text} style={styles.inline}>

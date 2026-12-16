@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { useTheme } from '@/hooks/use-theme';
 import type { Colors } from '@/theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { PromotionEditor } from './promotion-editor';
 
 /** Chave das ações de promoção (pausar, retomar, excluir), para cada card mostrar o andamento da própria. */
@@ -217,7 +217,7 @@ export function PromotionCard({
   const tone = statusTone[promotion.situacao];
   const canResume = promotion.situacao !== 'SEM_PLANO' && promotion.situacao !== 'ENCERRADA';
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={[styles.status, { backgroundColor: colors[tone.bg] }]}>
         <AppText variant="label" color={tone.text} style={styles.statusText}>
           {statusLabels[promotion.situacao]}

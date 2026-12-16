@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { PressableScale } from '@/components/pressable-scale';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 type Props = {
   label: string;
@@ -26,13 +26,10 @@ export function Chip({ label, selected, onPress, icon, trailing, accessibilityLa
       hitSlop={{ top: 4, bottom: 4 }}
       style={[
         styles.chip,
-        {
-          backgroundColor: selected ? colors.redTint : colors.surface,
-          borderColor: selected ? colors.red : colors.border,
-        },
+        selected ? { backgroundColor: colors.text, borderColor: colors.text } : { backgroundColor: colors.surface, ...ring(colors) },
       ]}>
       {icon}
-      <AppText variant="label" color={selected ? 'red' : 'text'}>
+      <AppText variant="label" color={selected ? 'bg' : 'text'}>
         {label}
       </AppText>
       {trailing}

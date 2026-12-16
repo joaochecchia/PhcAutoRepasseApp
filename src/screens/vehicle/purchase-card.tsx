@@ -8,7 +8,7 @@ import { salesApi } from '@/api/sales';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 const summary = (list: MetodoPagamento[], max: number) => {
   const parts = ['Pix'];
@@ -31,7 +31,7 @@ export function PurchaseCard({ adId, title, signedIn }: { adId: string; title: s
   const data = availability.data;
   if (!data?.disponivel || data.valorCentavos == null) return null;
   return (
-    <View style={[styles.root, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.root, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <Button
         label="Comprar pelo app"
         icon={<ShoppingCart size={18} color={colors.onRed} />}

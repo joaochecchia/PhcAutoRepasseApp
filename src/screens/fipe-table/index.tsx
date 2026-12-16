@@ -13,7 +13,7 @@ import { Notice } from '@/components/notice';
 import { StateView } from '@/components/state-view';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCents } from '@/utils/format';
 import { FipeSelector } from '@/screens/announce/fipe-selector';
 
@@ -137,7 +137,7 @@ export function FipeTableScreen() {
         {result ? (
           <View
             accessibilityLiveRegion="polite"
-            style={[styles.result, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            style={[styles.result, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <AppText variant="overline" color="muted">
               {result.marca}
             </AppText>

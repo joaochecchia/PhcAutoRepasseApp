@@ -13,7 +13,7 @@ import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { formatDateTime } from './format';
@@ -89,7 +89,7 @@ function AdLimit() {
       {!data ? (
         <Skeleton height={140} rounded={radius.lg} />
       ) : (
-        <View style={[adminStyles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[adminStyles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
           <Segmented
             label="Limite de anúncios publicados"
             value={data.ativa ? 'livre' : 'plano'}

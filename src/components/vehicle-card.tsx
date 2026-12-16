@@ -11,7 +11,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Skeleton } from '@/components/skeleton';
 import { useTheme } from '@/hooks/use-theme';
 import { formatKm, formatLocation, formatPrice, formatYears, humanize, isBelowFipe } from '@/utils/format';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { SemFipeSelo } from '@/components/sem-fipe';
 
 type Props = {
@@ -109,7 +109,7 @@ export function VehicleCard({ ad, layout = 'tile', width, openLot = true }: Prop
         onPress={() => openAd(ad, openLot)}
         accessibilityRole="button"
         accessibilityLabel={label}
-        style={[styles.row, { width, backgroundColor: colors.surface, borderColor: colors.border }]}>
+        style={[styles.row, { width, backgroundColor: colors.surface }, ring(colors)]}>
         <View>
           <Photo ad={ad} style={styles.rowPhoto} />
           {sold ? <SoldBadge /> : <PromoTag ad={ad} />}
@@ -146,7 +146,7 @@ export function VehicleCard({ ad, layout = 'tile', width, openLot = true }: Prop
       onPress={() => openAd(ad, openLot)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.tile, { width, backgroundColor: colors.surface, borderColor: colors.border }]}>
+      style={[styles.tile, { width, backgroundColor: colors.surface }, ring(colors)]}>
       <View>
         <Photo ad={ad} style={styles.tilePhoto} />
         <View style={styles.tileOverlay}>
@@ -211,7 +211,7 @@ export function VehicleCardSkeleton({ layout = 'tile', width }: { layout?: 'row'
   const { colors } = useTheme();
   if (layout === 'row') {
     return (
-      <View style={[styles.row, { width, backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.row, { width, backgroundColor: colors.surface }, ring(colors)]}>
         <Skeleton width={112} height={112} rounded={radius.md} />
         <View style={[styles.rowBody, { gap: space.sm }]}>
           <Skeleton width="40%" height={10} />
@@ -223,7 +223,7 @@ export function VehicleCardSkeleton({ layout = 'tile', width }: { layout?: 'row'
     );
   }
   return (
-    <View style={[styles.tile, { width, backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.tile, { width, backgroundColor: colors.surface }, ring(colors)]}>
       <Skeleton rounded={0} style={styles.tilePhoto} />
       <View style={[styles.tileBody, { gap: space.sm }]}>
         <Skeleton width="70%" height={16} />
@@ -241,14 +241,13 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.md,
     borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   rowPhoto: { width: 112, height: 112, borderRadius: radius.md },
   rowBody: { flex: 1, minWidth: 0 },
   rowPrice: { marginTop: space.xs },
   rowFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },
   noPhoto: { alignItems: 'center', justifyContent: 'center' },
-  tile: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  tile: { borderRadius: radius.lg, overflow: 'hidden' },
   tilePhoto: { width: '100%', aspectRatio: 4 / 3 },
   tileOverlay: {
     position: 'absolute',

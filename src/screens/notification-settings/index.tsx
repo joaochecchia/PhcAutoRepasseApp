@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { isStaff, useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 const unsupported: Record<Exclude<PushSupport, 'ok'>, string> = {
   web: 'Notificações só no app instalado no celular.',
@@ -104,7 +104,7 @@ export function NotificationSettingsScreen() {
       ) : data.support !== 'ok' ? (
         <Notice title="Notificações indisponíveis aqui" message={unsupported[data.support]} />
       ) : data.permission !== 'granted' ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
           <BellOff size={24} color={colors.muted} />
           <AppText variant="heading">Notificações desligadas</AppText>
           <AppText color="muted">
@@ -120,7 +120,7 @@ export function NotificationSettingsScreen() {
           {enable.isError ? <Notice tone="error" message={enable.error.message} /> : null}
         </View>
       ) : (
-        <View style={[styles.list, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.list, { backgroundColor: colors.surface, ...ring(colors) }]}>
           {pushKinds.filter((item) => staff || !item.staffOnly).map((item, index) => (
             <View
               key={item.kind}

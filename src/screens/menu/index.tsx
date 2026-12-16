@@ -52,7 +52,7 @@ import { useOpenReports } from '@/hooks/use-open-reports';
 import { usePhotosInReview } from '@/hooks/use-photos-in-review';
 import { isStaff, useSession } from '@/hooks/use-session';
 import { useTheme, type ThemePreference } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 type Item = { icon: LucideIcon; label: string; note?: string; highlight?: boolean; onPress?: () => void };
 
@@ -165,7 +165,7 @@ export function MenuScreen() {
       {user ? (
         <AccountCard user={user} />
       ) : session.status === 'loading' ? (
-        <View style={[styles.account, { backgroundColor: colors.subtle }]}>
+        <View style={[styles.account, { backgroundColor: colors.surface }, ring(colors)]}>
           <Skeleton width={52} height={52} rounded={26} />
           <View style={[styles.flex, { gap: space.sm }]}>
             <Skeleton width="60%" height={16} />
@@ -174,7 +174,7 @@ export function MenuScreen() {
         </View>
       ) : (
         <>
-          <View style={[styles.account, { backgroundColor: colors.subtle }]}>
+          <View style={[styles.account, { backgroundColor: colors.surface }, ring(colors)]}>
             <BrandLogo size={44} />
             <View style={styles.flex}>
               <AppText variant="heading">Entre na sua conta</AppText>
@@ -196,7 +196,7 @@ export function MenuScreen() {
         <AppText variant="overline" color="muted" style={styles.groupTitle}>
           Sobre
         </AppText>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface }, ring(colors)]}>
           <Row
             icon={ShieldCheck}
             label="Privacidade e termos"
@@ -252,7 +252,7 @@ export function MenuScreen() {
       </View>
 
       {user ? (
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.card, { backgroundColor: colors.surface }, ring(colors)]}>
           <Pressable
             onPress={confirmLogout}
             accessibilityRole="button"
@@ -283,7 +283,7 @@ function AccountCard({ user }: { user: SessionUser }) {
       accessibilityRole="button"
       accessibilityLabel={name ? `Conectado como ${name}` : 'Conectado'}
       accessibilityHint="Abre seus dados, foto e senha"
-      style={({ pressed }) => [styles.account, { backgroundColor: colors.subtle }, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [styles.account, ring(colors), { backgroundColor: colors.ink }, pressed && { opacity: 0.85 }]}>
       <View style={[styles.avatar, { backgroundColor: colors.red }]}>
         <AppText variant="title" color="onRed">
           {initial}
@@ -301,12 +301,14 @@ function AccountCard({ user }: { user: SessionUser }) {
       <View style={styles.flex}>
         {profile.isPending ? (
           <View style={{ gap: space.sm }}>
-            <Skeleton width="60%" height={16} />
-            <Skeleton width="80%" height={12} />
+            <Skeleton width="60%" height={16} style={{ backgroundColor: colors.inkLine }} />
+            <Skeleton width="80%" height={12} style={{ backgroundColor: colors.inkLine }} />
           </View>
         ) : profile.isError ? (
           <>
-            <AppText variant="heading">Você está conectado</AppText>
+            <AppText variant="heading" color="inkText">
+              Você está conectado
+            </AppText>
             <Pressable onPress={() => profile.refetch()} accessibilityRole="button" hitSlop={8}>
               <AppText variant="caption" color="red">
                 Não carregamos seu perfil. Tocar para tentar de novo
@@ -315,17 +317,19 @@ function AccountCard({ user }: { user: SessionUser }) {
           </>
         ) : (
           <>
-            <AppText variant="heading" numberOfLines={1}>
+            <AppText variant="heading" color="inkText" numberOfLines={1}>
               {name}
             </AppText>
-            <AppText variant="caption" color="muted" numberOfLines={1}>
+            <AppText variant="caption" color="inkMuted" numberOfLines={1}>
               {profile.data?.email}
             </AppText>
           </>
         )}
       </View>
-      <View style={[styles.badge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <AppText variant="label">{papelLabels[user.papel] ?? user.papel}</AppText>
+      <View style={[styles.badge, { backgroundColor: colors.inkRaised, borderColor: colors.inkLine }]}>
+        <AppText variant="label" color="inkText">
+          {papelLabels[user.papel] ?? user.papel}
+        </AppText>
       </View>
     </Pressable>
   );
@@ -356,7 +360,7 @@ function ThemePicker() {
                 Haptics.selectionAsync();
                 setPreference(option.key);
               }}
-              style={[styles.segment, active && { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth }]}>
+              style={[styles.segment, active && { backgroundColor: colors.surface, ...ring(colors) }]}>
               <AppText variant="label" color={active ? 'text' : 'muted'}>
                 {option.label}
               </AppText>
@@ -375,7 +379,7 @@ function Group({ title, items }: { title: string; items: Item[] }) {
       <AppText variant="overline" color="muted" style={styles.groupTitle}>
         {title}
       </AppText>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.card, { backgroundColor: colors.surface }, ring(colors)]}>
         {items.map((item, index) => (
           <View key={item.label}>
             {index > 0 ? <Divider /> : null}
@@ -427,17 +431,17 @@ function Divider() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxxl, gap: space.lg },
   flex: { flex: 1 },
-  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
+  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.xl },
   avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  badge: { paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth },
+  badge: { paddingHorizontal: space.sm + 2, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1 },
   group: { gap: space.sm, marginTop: space.sm },
   groupTitle: { paddingHorizontal: space.xs },
-  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  card: { borderRadius: radius.lg, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 52, paddingVertical: space.sm },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space.lg + 20 + space.md },
   status: { width: 8, height: 8, borderRadius: 4 },
   legal: { paddingHorizontal: space.xs, gap: 2 },
   pill: { paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: radius.pill },
-  segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.md },
-  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm + 1 },
+  segmented: { flexDirection: 'row', padding: 4, borderRadius: radius.pill },
+  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
 });

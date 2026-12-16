@@ -18,7 +18,7 @@ import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { locationLabel } from '@/utils/location';
 import { formatCount } from '@/utils/format';
-import { fonts, radius, space } from '@/theme';
+import { fonts, radius, ring, space } from '@/theme';
 import { FilterSheet } from './filter-sheet';
 
 const PAGE_SIZE = 20;
@@ -105,7 +105,7 @@ export function Search() {
           Comprar veículos
         </AppText>
         <View style={styles.searchRow}>
-          <View style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.input, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <SearchIcon size={20} color={colors.muted} />
             <TextInput
               ref={inputRef}

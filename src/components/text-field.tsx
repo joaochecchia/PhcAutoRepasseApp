@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type Te
 
 import { AppText } from '@/components/app-text';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, radius, space } from '@/theme';
+import { fonts, radius, ring, space } from '@/theme';
 
 type Props = TextInputProps & {
   label: string;
@@ -24,10 +24,8 @@ export function TextField({ label, error, secure, style, ref, ...rest }: Props) 
       <View
         style={[
           styles.box,
-          {
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.red : focused ? colors.text : colors.border,
-          },
+          { backgroundColor: colors.surface },
+          error ? { borderColor: colors.red } : focused ? { borderColor: colors.text } : ring(colors),
         ]}>
         <TextInput
           ref={ref}

@@ -29,7 +29,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatCount } from '@/utils/format';
 import { openSearch } from '@/utils/navigation';
 import { leadsToPlans } from '@/utils/site-link';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 export function Home() {
   const { colors } = useTheme();
@@ -92,7 +92,7 @@ export function Home() {
               onPress={() => openSearch({ focus: '1' })}
               accessibilityRole="search"
               accessibilityLabel="Buscar veículos por marca ou modelo"
-              style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              style={[styles.search, { backgroundColor: colors.surface }, ring(colors)]}>
               <Search size={20} color={colors.text} />
               <AppText color="muted" numberOfLines={1} style={styles.flex}>
                 Busque por marca ou modelo
@@ -102,7 +102,7 @@ export function Home() {
               onPress={() => router.push('/mensagens' as Href)}
               accessibilityRole="button"
               accessibilityLabel={unread ? `Mensagens, ${unread} não lidas` : 'Mensagens'}
-              style={[styles.roundButton, { backgroundColor: colors.subtle }]}>
+              style={[styles.roundButton, { backgroundColor: colors.surface }, ring(colors)]}>
               <MessagesSquare size={22} color={colors.text} />
               {unread ? (
                 <View style={[styles.unread, { backgroundColor: colors.red, borderColor: colors.bg }]}>
@@ -128,7 +128,7 @@ export function Home() {
             onPress={() => router.push('/consulta-placa' as Href)}
             accessibilityRole="button"
             accessibilityLabel="Consulta por placa: veja versão, preço FIPE e ficha técnica"
-            style={[styles.plateCard, { backgroundColor: colors.surface, borderColor: colors.red }]}>
+            style={[styles.plateCard, { backgroundColor: colors.surface }, ring(colors)]}>
             <PlateBadge />
             <View style={styles.flex}>
               <AppText variant="heading">Consulta por placa</AppText>
@@ -208,19 +208,26 @@ export function Home() {
 function Numbers({ loading, anunciados, vendidos }: { loading: boolean; anunciados?: number; vendidos?: number }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.numbers, { backgroundColor: colors.subtle }]}>
+    <View style={[styles.numbers, ring(colors), { backgroundColor: colors.ink }]}>
       <Stat loading={loading} value={anunciados} label="veículos à venda agora" />
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+      <View style={[styles.divider, { backgroundColor: colors.inkLine }]} />
       <Stat loading={loading} value={vendidos} label="vendidos pelo PHC" />
     </View>
   );
 }
 
 function Stat({ loading, value, label }: { loading: boolean; value?: number; label: string }) {
+  const { colors } = useTheme();
   return (
     <View style={styles.stat} accessible accessibilityLabel={value == null ? label : `${value} ${label}`}>
-      {loading ? <Skeleton width={48} height={26} /> : <AppText variant="display">{value == null ? '—' : formatCount(value)}</AppText>}
-      <AppText variant="caption" color="muted">
+      {loading ? (
+        <Skeleton width={48} height={26} style={{ backgroundColor: colors.inkLine }} />
+      ) : (
+        <AppText variant="display" color="inkText">
+          {value == null ? '—' : formatCount(value)}
+        </AppText>
+      )}
+      <AppText variant="caption" color="inkMuted">
         {label}
       </AppText>
     </View>
@@ -294,7 +301,6 @@ const styles = StyleSheet.create({
     marginHorizontal: space.lg,
     padding: space.md,
     borderRadius: radius.lg,
-    borderWidth: 1.5,
   },
   unread: {
     position: 'absolute',
@@ -321,16 +327,15 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    borderWidth: 1,
   },
   roundButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingTop: space.xs, paddingBottom: space.xxxl, gap: space.xxl },
   numbers: {
     marginHorizontal: space.lg,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: space.lg,
+    paddingVertical: space.xl,
   },
   stat: { flex: 1, paddingHorizontal: space.lg, gap: 2 },
   divider: { width: 1, alignSelf: 'stretch' },
@@ -339,7 +344,7 @@ const styles = StyleSheet.create({
   columns: { paddingHorizontal: space.lg, gap: space.md },
   columnsLoading: { paddingHorizontal: space.lg, gap: space.md },
   column: { gap: space.md },
-  pricePill: { paddingHorizontal: space.xl, minHeight: 48, justifyContent: 'center', borderRadius: radius.md },
+  pricePill: { paddingHorizontal: space.xl, minHeight: 48, justifyContent: 'center', borderRadius: radius.pill },
   tiles: { paddingHorizontal: space.lg, gap: space.lg },
 });
 

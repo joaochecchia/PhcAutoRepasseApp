@@ -12,7 +12,7 @@ import { VehicleCard, VehicleCardSkeleton } from '@/components/vehicle-card';
 import { conditions, priceRanges, vehicleTypes } from '@/data/catalog';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, radius, space } from '@/theme';
+import { fonts, radius, ring, space } from '@/theme';
 
 type Props = {
   /** Filtros fixos da lista (loja, pátio). */
@@ -105,7 +105,7 @@ export function FilteredAdList({
               ))}
             </ScrollView>
           ) : null}
-          <View style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.input, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <SearchIcon size={20} color={colors.muted} />
             <TextInput
               value={text}

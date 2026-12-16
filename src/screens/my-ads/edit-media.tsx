@@ -13,7 +13,7 @@ import { showDialog } from '@/components/dialog';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { plateVideoWarning, videoFailed, videoPending, videoSentMessage, videoStatusText } from '@/utils/video-notice';
 
 type Kind = 'video' | 'laudo';
@@ -210,7 +210,7 @@ function MediaRow({
           ? `${media.mensagemErro || 'Não foi possível preparar o arquivo.'} Envie de novo.`
           : `${media.nomeArquivo} · ${megabytes(media.tamanhoBytes)}`;
   return (
-    <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.row, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.rowHead}>
         <Icon size={20} color={colors.muted} />
         <View style={styles.flex}>

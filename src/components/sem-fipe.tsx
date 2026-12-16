@@ -7,7 +7,7 @@ import { ChoiceRow } from '@/components/choice-row';
 import { Notice } from '@/components/notice';
 import { PressableScale } from '@/components/pressable-scale';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 /** Primeiro ano-modelo da tabela FIPE por tipo, enquanto o catálogo do formulário não chega (o backend decide). */
 const INICIO_TABELA_PADRAO: Record<string, number> = { CARRO: 1985, CAMINHONETE: 1985, MOTO: 1990, CAMINHAO: 1981 };
@@ -58,7 +58,7 @@ export function SemFipeToggle({ tipoVeiculo, inicio, active, onChange }: {
         styles.toggle,
         active
           ? { borderColor: colors.red, backgroundColor: colors.redTint, borderStyle: 'solid' }
-          : { borderColor: colors.border, backgroundColor: colors.surface },
+          : { backgroundColor: colors.surface, ...ring(colors) },
       ]}>
       <Icon size={20} color={colors.red} />
       <View style={styles.flex}>

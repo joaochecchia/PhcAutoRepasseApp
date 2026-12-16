@@ -9,7 +9,7 @@ import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCep, formatCnpj, formatPhone } from '@/utils/masks';
 
 /** CPF com o meio escondido: a pessoa reconhece o próprio sem expor o número inteiro na tela. */
@@ -73,7 +73,7 @@ export function AdvertiserReview({
         </View>
       ) : (
         <>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
             <View style={styles.head}>
               <View style={[styles.icon, { backgroundColor: colors.subtle }]}>
                 <UserRound size={20} color={colors.text} />

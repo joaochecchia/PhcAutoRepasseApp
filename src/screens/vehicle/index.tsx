@@ -73,7 +73,7 @@ import { isStaff, useSession } from '@/hooks/use-session';
 import { AdBoostPanel } from '@/screens/admin/ad-boost-panel';
 import { useTheme } from '@/hooks/use-theme';
 import { conditionLabels, formatCents, formatCount, formatKm, formatLocation, formatPrice, formatYears, humanize } from '@/utils/format';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 import { BlockSellerLink } from '@/components/block-seller';
 import { PurchaseCard } from './purchase-card';
 import { SemFipeInfo } from '@/components/sem-fipe';
@@ -226,7 +226,7 @@ export function VehicleDetail({ id }: { id: string }) {
                     accessibilityLabel="Este carro faz parte de um lote. Ver o lote"
                     style={({ pressed }) => [
                       styles.lotBanner,
-                      { backgroundColor: pressed ? colors.subtle : colors.surface, borderColor: colors.border },
+                      { backgroundColor: pressed ? colors.subtle : colors.surface, ...ring(colors) },
                     ]}>
                     <Layers size={20} color={colors.red} />
                     <View style={styles.flex}>
@@ -279,7 +279,7 @@ export function VehicleDetail({ id }: { id: string }) {
 
                 <View style={styles.block}>
                   <AppText variant="title">Ficha técnica</AppText>
-                  <View style={[styles.specs, { borderColor: colors.border }]}>
+                  <View style={[styles.specs, { backgroundColor: colors.surface }, ring(colors)]}>
                     {specRows(detail).map(([label, value], index) => (
                       <View
                         key={label}
@@ -341,7 +341,7 @@ export function VehicleDetail({ id }: { id: string }) {
                     accessibilityLabel="Também quer anunciar? Prepare seu anúncio"
                     style={({ pressed }) => [
                       styles.announce,
-                      { borderColor: colors.border, backgroundColor: pressed ? colors.subtle : colors.surface },
+                      { backgroundColor: pressed ? colors.subtle : colors.surface, ...ring(colors) },
                     ]}>
                     <Megaphone size={22} color={colors.red} />
                     <View style={styles.flex}>
@@ -510,7 +510,7 @@ function ReportCard({ report }: { report: MediaFile }) {
   const { colors } = useTheme();
   const size = `${Math.max(1, Math.round(report.tamanhoBytes / 1024 / 1024))} MB`;
   return (
-    <View style={[styles.report, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[styles.report, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <FileText size={22} color={colors.red} />
       <View style={styles.flex}>
         <AppText variant="bodyStrong">Laudo cautelar</AppText>

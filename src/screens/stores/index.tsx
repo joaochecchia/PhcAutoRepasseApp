@@ -17,7 +17,7 @@ import { StateView } from '@/components/state-view';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { fonts, radius, space } from '@/theme';
+import { fonts, radius, ring, space } from '@/theme';
 import { locationLabel, type SearchLocation } from '@/utils/location';
 
 /** Encontrar lojistas por nome e região (StoresPage do site, sem o id). */
@@ -81,7 +81,7 @@ export function StoresScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText color="muted">Lojas que anunciam no PHC Auto. Toque numa loja para ver os veículos dela.</AppText>
-            <View style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={[styles.input, { backgroundColor: colors.surface, ...ring(colors) }]}>
               <SearchIcon size={20} color={colors.muted} />
               <TextInput
                 value={text}

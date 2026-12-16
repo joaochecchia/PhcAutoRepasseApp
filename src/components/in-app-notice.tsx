@@ -180,7 +180,7 @@ export function InAppNoticeHost() {
               {content}
             </GlassView>
           ) : (
-            <View style={[styles.card, styles.solid, { backgroundColor: colors.elevated, borderColor: colors.border }]}>
+            <View style={[styles.card, styles.solid, { backgroundColor: colors.elevated, borderColor: colors.ring }]}>
               {content}
             </View>
           )}

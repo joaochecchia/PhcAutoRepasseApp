@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/skeleton';
 import { StateView } from '@/components/state-view';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { formatDateTime } from './format';
@@ -94,7 +94,7 @@ function Boosts() {
         const busy = removing.has(item.anuncioId);
         const href = (item.loteId ? `/lote/${item.loteId}` : `/anuncio/${item.anuncioId}`) as Href;
         return (
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, opacity: item.vigente ? 1 : 0.75 }]}>
+          <View style={[styles.card, { backgroundColor: colors.surface, ...ring(colors), opacity: item.vigente ? 1 : 0.75 }]}>
             <Pressable
               onPress={() => router.push(href)}
               accessibilityRole="button"

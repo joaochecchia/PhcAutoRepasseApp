@@ -21,7 +21,7 @@ import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space } from '@/theme';
+import { radius, ring, space } from '@/theme';
 import { formatCents } from '@/utils/format';
 import { digitsToIsoDate, formatDateBr, onlyDigits } from '@/utils/masks';
 
@@ -111,7 +111,7 @@ function Manage({ user }: { user: AdminUser }) {
 function Block({ icon: Icon, title, children }: { icon: typeof Gift; title: string; children: React.ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={[adminStyles.card, styles.block, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={[adminStyles.card, styles.block, { backgroundColor: colors.surface, ...ring(colors) }]}>
       <View style={styles.blockTitle}>
         <Icon size={18} color={colors.text} />
         <AppText variant="heading" accessibilityRole="header">

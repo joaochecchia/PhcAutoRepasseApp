@@ -15,20 +15,22 @@ O app tem interface própria, diferente do site, mas a mesma marca. Use junto:
 ## Marca
 
 - Logo (27/11/2026, enviada pelo usuário): o ícone quadrado de cantos arredondados com "PHC", a grade de câmbio e "AUTO" em vermelho. Artes originais em `assets/images/brand/` (`phc-auto-icone-claro.webp`: fundo branco; `phc-auto-icone-escuro.webp`: fundo preto). No app use o componente `BrandLogo` (`src/components/brand-logo.tsx`), que escolhe `logo-light.png` (tema claro) ou `logo-dark.png` (tema escuro) pelo tema; recebe só o lado (`size`). Essas duas imagens saem de `icon.png` e `icon-dark.png` com os cantos recortados (raio de 22,5% do lado, `BRAND_CORNER`) e um contorno fino, e são também a splash nativa (`app.json`, com variante `dark`). Ícones (`icon*.png`, `android-icon-*`, `notification-icon.png`, `app-mark*.png`, `favicon.png`) são gerados das artes. Não redesenhe nem recolore. A marca horizontal de 18/11 (`phc-auto-logo-fundo-*.webp`) e os arquivos `phc-auto-logo.jpeg` e `phc-auto-logo-dark.png` não são mais usados no app.
-- Paleta, a mesma do site (`../PhcAutoRepasse/frontend/src/styles.css`):
+- Paleta, a mesma do site (visual "showroom editorial" de 15/12/2026, `../PhcAutoRepasse/frontend/src/styles/base.css`). Tokens em `src/theme.ts`:
 
 | Token | Claro | Escuro |
 |---|---|---|
-| fundo | `#fff` | `#121315` |
+| fundo (`bg`) | `#fbfaf7` (bege claro) | `#121315` |
 | superfície | `#fff` | `#1c1d20` |
-| sutil | `#f6f6f6` | `#17181b` |
-| texto | `#252527` | `#f1f1f2` |
-| apagado | `#77777c` | `#a4a5ac` |
-| borda | `#e8e8eb` | `#323339` |
+| sutil | `#f4f2ee` | `#17181b` |
+| texto | `#1d1d1f` | `#f1f1f2` |
+| apagado | `#6f6d68` | `#a4a5ac` |
+| borda (divisórias) | `#e4e1d9` | `#323339` |
 | vermelho | `#cd1923` | `#ed424b` |
 | vermelho pressionado | `#af111b` | `#ce2b35` |
+| bloco escuro (`ink`, `inkRaised`, `inkLine`, `inkText`, `inkMuted`) | `#111113` … | `#0a0a0b` … |
 | bom negócio (abaixo da FIPE) | `#28704a` | `#8bd4aa` |
 
+- Estilo editorial: cartões e campos brancos com **anel** (`ring(colors)`: contorno de 1px quase transparente e sombra curta) no lugar da borda cinza; cantos `radius` (campos 14, cartões 16, blocos 20–24); botões, chips e abas em pílula (abas segmentadas: trilho `subtle`, ativa em `surface` com anel); títulos Manrope 800 com `tracking` negativo; sobretítulo (`overline`) 11px em maiúsculas espaçadas, em `muted`; um bloco escuro (`ink`) por tela no máximo, com o vermelho como acento (ex.: números da Início, cartão da conta no Menu).
 - Vermelho é a cor de ação e de marca: use com parcimônia, uma ação principal por tela. Verde só para preço abaixo da FIPE e selos de confiança.
 - Tipografia: títulos em Manrope e texto em DM Sans, como no site, via `expo-font`, com suporte a fonte dinâmica.
 - Ícones: uma única família no app inteiro.
@@ -76,6 +78,8 @@ Siga a sequência da skill `expo-animation`: primeiro decidir se anima, depois o
 - **Navegação**: transições nativas da pilha; filtros, localização e confirmações em folhas nativas (`formSheet`).
 - **Galeria do anúncio**: deslizar entre fotos e pinçar para ampliar, com gesto contínuo e interrompível.
 - Nada de animação em ações repetidas dezenas de vezes por sessão. Anime só transform e opacidade, na thread de UI.
+- Worklets (`useAnimatedReaction`, `useAnimatedStyle`, gestos) só capturam shared values, números, textos e objetos simples. Nunca capture algo importado de um arquivo que exporta componentes (ex.: uma constante de `benefits.tsx`): o worklet leva o módulo inteiro para a thread de UI e o app cai no iOS e no Android sem mostrar erro (16/12/2026, login). Copie o valor para uma constante numérica local antes.
+- A apresentação do primeiro acesso (`src/screens/onboarding`) abre uma vez por aparelho para todo mundo, antes da home ou do login (`AppShell` em `src/app/_layout.tsx`); a marca de vista é `SEEN_KEY` em `src/hooks/use-onboarding.ts`.
 
 ## Qualidade
 

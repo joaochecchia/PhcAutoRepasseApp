@@ -1,15 +1,26 @@
 import { Easing } from 'react-native-reanimated';
 
-/** Mesma paleta do site (frontend/src/styles.css), com os papéis que o app precisa. */
+/**
+ * Mesma paleta do site (frontend/src/styles/base.css, visual "showroom editorial"): fundo quente, cartões brancos
+ * com anel fino no lugar de borda e blocos escuros (`ink`) de alto contraste com o vermelho como acento.
+ */
 export const palette = {
   light: {
-    bg: '#ffffff',
+    bg: '#fbfaf7',
     surface: '#ffffff',
-    subtle: '#f6f6f6',
+    subtle: '#f4f2ee',
     elevated: '#ffffff',
-    text: '#252527',
-    muted: '#77777c',
-    border: '#e8e8eb',
+    text: '#1d1d1f',
+    muted: '#6f6d68',
+    border: '#e4e1d9',
+    /** Contorno de 1px do anel dos cartões. */
+    ring: 'rgba(28,26,20,0.08)',
+    ringShadow: '0px 1px 2px rgba(28,26,20,0.05)',
+    ink: '#111113',
+    inkRaised: '#1b1b1e',
+    inkLine: '#2a2a2f',
+    inkText: '#f2f2f3',
+    inkMuted: '#a3a3a9',
     red: '#cd1923',
     redPressed: '#af111b',
     redTint: '#fff2f2',
@@ -18,7 +29,7 @@ export const palette = {
     deal: '#28704a',
     dealTint: '#f2f8f4',
     dealBorder: '#d8ebdf',
-    skeleton: '#ececef',
+    skeleton: '#ebe8e1',
     scrim: 'rgba(18,19,21,0.45)',
     /** Marca de etapa com pendência no formulário: âmbar, para não se confundir com o vermelho de ação. */
     pending: '#b45309',
@@ -31,6 +42,13 @@ export const palette = {
     text: '#f1f1f2',
     muted: '#a4a5ac',
     border: '#323339',
+    ring: 'rgba(255,255,255,0.08)',
+    ringShadow: '0px 1px 2px rgba(0,0,0,0.25)',
+    ink: '#0a0a0b',
+    inkRaised: '#161618',
+    inkLine: '#26262b',
+    inkText: '#f2f2f3',
+    inkMuted: '#a3a3a9',
     red: '#ed424b',
     redPressed: '#ce2b35',
     redTint: '#342025',
@@ -49,7 +67,19 @@ export type Colors = { [K in keyof typeof palette.light]: string };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+/** Cantos do visual editorial: campos 14, cartões 16, blocos 20–24, botões e abas em pílula. */
+export const radius = { sm: 10, md: 14, lg: 16, xl: 20, xxl: 24, pill: 999 } as const;
+
+/**
+ * Anel dos cartões e campos, como no site: contorno de 1px quase transparente e uma sombra curta, no lugar da borda
+ * cinza. Use em vez de `borderWidth` + `colors.border` em superfícies brancas.
+ */
+export function ring(colors: Colors) {
+  return { borderWidth: 1, borderColor: colors.ring, boxShadow: colors.ringShadow } as const;
+}
+
+/** Espaçamento das letras dos títulos em Manrope (apertado, como no site). */
+export const tracking = { display: -1.1, title: -0.7, heading: -0.35 } as const;
 
 export const fonts = {
   heading: 'Manrope_800ExtraBold',

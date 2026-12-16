@@ -17,9 +17,11 @@ import { ModalBackButton } from '@/components/modal-back-button';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { FavoritesProvider } from '@/hooks/use-favorites';
 import { IntroProvider } from '@/hooks/use-intro';
+import { useOnboardingGate } from '@/hooks/use-onboarding';
 import { PushNotifications } from '@/hooks/use-push';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { AppThemeProvider, useTheme } from '@/hooks/use-theme';
+import { Onboarding } from '@/screens/onboarding';
 import { palette } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -66,15 +68,21 @@ export default function RootLayout() {
  * Só monta a navegação depois de saber se há sessão guardada no aparelho (leitura do armazenamento seguro, poucos
  * milissegundos). Até lá a splash nativa continua na tela, então a home nunca pisca para quem vai cair no login.
  * Com sessão guardada, a home abre enquanto a renovação termina; se o servidor recusar, a navegação vai para o login.
+ *
+ * A apresentação (Onboarding) aparece uma vez por aparelho para todo mundo, com ou sem conta: para quem acabou de
+ * instalar é a primeira tela, e quem já usa o app a vê uma vez depois de atualizar. Enquanto ela está na tela, a
+ * navegação não é montada; ao concluir ou pular, abre a home (com sessão) ou o login (sem sessão).
  */
 function AppShell() {
   const session = useSession();
-  if (session.status === 'loading' && !session.restoring) return null;
+  const [onboarding, finishOnboarding] = useOnboardingGate();
+  if ((session.status === 'loading' && !session.restoring) || onboarding === 'loading') return null;
   return (
     <>
-      <Navigation signedIn={session.status !== 'anonymous'} />
+      {onboarding === 'show' ? <Onboarding onDone={finishOnboarding} /> : <Navigation signedIn={session.status !== 'anonymous'} />}
       <ChatConnection />
-      <PushNotifications />
+      {/* Toque num push abre uma tela: espera a navegação existir (depois da apresentação). */}
+      {onboarding === 'show' ? null : <PushNotifications />}
       <InAppNoticeHost />
       <DialogHost />
       <PermissionSheetHost />

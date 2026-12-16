@@ -18,7 +18,7 @@ import { StateView } from '@/components/state-view';
 import { TextField } from '@/components/text-field';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTheme } from '@/hooks/use-theme';
-import { radius, space, touch } from '@/theme';
+import { radius, ring, space, touch } from '@/theme';
 
 import { AdminGate } from './admin-gate';
 import { AdminSection, Divider, Tag } from './ui';
@@ -234,7 +234,7 @@ function Banners() {
           const busy = busyRow === banner.id;
           const image = mediaUrl(banner.imagemCelularUrl ?? banner.imagemUrl);
           return (
-            <View key={banner.id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View key={banner.id} style={[styles.card, { backgroundColor: colors.surface, ...ring(colors) }]}>
               <Pressable
                 onPress={() => router.push({ pathname: '/admin/banners/[id]', params: { id: banner.id } })}
                 accessibilityRole="button"

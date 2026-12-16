@@ -135,7 +135,7 @@ export function DialogHost() {
           <View
             accessibilityViewIsModal
             accessibilityRole="alert"
-            style={[styles.card, { backgroundColor: colors.elevated, borderColor: colors.border }]}>
+            style={[styles.card, { backgroundColor: colors.elevated, borderColor: colors.ring }]}>
             <View style={styles.text}>
               <AppText variant="title" accessibilityRole="header">
                 {dialog.title}
