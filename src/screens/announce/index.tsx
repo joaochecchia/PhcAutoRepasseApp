@@ -409,7 +409,7 @@ function AnnounceForm({
   const canBack = useSharedValue(false);
   const dragStart = useSharedValue(0);
   const dragOrigin = useSharedValue(0);
-  /** Etapa de onde partiu um salto de mais de uma página (ex.: "Criar anúncio" com pendência). */
+  /** Etapa de onde partiu um salto de mais de uma página (ex.: "Publicar anúncio" com pendência). */
   const jumpFrom = useRef<number | undefined>(undefined);
   const pagerStyle = useAnimatedStyle(() => ({ opacity: pagerFade.get() }));
   /** null enquanto lê o aparelho; false mostra a dica e a espiada. */
@@ -2637,7 +2637,7 @@ function AnnounceForm({
                     <AppText variant="display">{stages[index]}</AppText>
                     {revealed.has(index)
                       ? checks[index].general
-                          // O mesmo texto já está no rodapé depois de "Continuar" ou "Criar anúncio".
+                          // O mesmo texto já está no rodapé depois de "Continuar" ou "Publicar anúncio".
                           .filter((text) => text !== error)
                           .map((text) => (
                             <Notice key={text} tone="error" message={text} />
@@ -2700,7 +2700,7 @@ function AnnounceForm({
           <Button
             label={
               stage === stages.length - 1
-                ? "Criar anúncio"
+                ? "Publicar anúncio"
                 : stage === 7
                   ? "Conferir"
                   : "Continuar"
