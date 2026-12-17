@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useNavigation } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Ban, Bot, Check, CheckCheck, Lock, SendHorizontal, WifiOff } from 'lucide-react-native';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chatApi, type ChatConversation, type ChatEvent, type ChatMessage, type ChatMessagesPage } from '@/api/chat';
@@ -41,7 +42,20 @@ type Pages = InfiniteData<ChatMessagesPage, string | undefined>;
 export function ConversationScreen({ id }: { id: string }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const navigation = useNavigation();
+  // Com o teclado aberto, o rodapé encosta nele: a folga da barra de gestos (insets.bottom) só vale com ele fechado.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  const bottomInset = keyboardOpen ? 0 : insets.bottom;
   const session = useSession();
   const userId = session.status === 'authenticated' ? session.user.usuarioId : '';
   const cache = useQueryClient();
@@ -218,9 +232,11 @@ export function ConversationScreen({ id }: { id: string }) {
   const lastMine = list.find((message) => message.autorId === userId);
 
   return (
+    // O teclado empurra a conversa e o campo para cima. No Android (tela de ponta a ponta) a janela não encolhe
+    // sozinha, por isso "padding" vale lá também. O deslocamento é a altura do cabeçalho, que fica acima desta view.
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
       style={[styles.flex, { backgroundColor: colors.bg }]}>
       {conversation.data ? (
         <Pressable
@@ -338,7 +354,7 @@ export function ConversationScreen({ id }: { id: string }) {
         }}
       />
       {blocked ? (
-        <View style={[styles.blocked, { borderTopColor: colors.border, paddingBottom: insets.bottom + space.md }]}>
+        <View style={[styles.blocked, { borderTopColor: colors.border, paddingBottom: bottomInset + space.md }]}>
           <View style={styles.row}>
             <Ban size={16} color={colors.muted} />
             <AppText color="muted" style={styles.flex}>
@@ -353,14 +369,14 @@ export function ConversationScreen({ id }: { id: string }) {
           />
         </View>
       ) : closed ? (
-        <View style={[styles.closed, { borderTopColor: colors.border, paddingBottom: insets.bottom + space.md }]}>
+        <View style={[styles.closed, { borderTopColor: colors.border, paddingBottom: bottomInset + space.md }]}>
           <Lock size={16} color={colors.muted} />
           <AppText color="muted" style={styles.flex}>
             Conversa encerrada · {closedReasons[conversation.data?.motivoEncerramento ?? ''] ?? 'Não aceita novas mensagens'}
           </AppText>
         </View>
       ) : (
-        <View style={[styles.composer, { borderTopColor: colors.border, paddingBottom: insets.bottom + space.sm }]}>
+        <View style={[styles.composer, { borderTopColor: colors.border, paddingBottom: bottomInset + space.sm }]}>
           {send.isError ? <Notice tone="error" message={send.error.message} /> : null}
           <View style={styles.row}>
             <TextInput
